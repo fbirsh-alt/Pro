@@ -523,9 +523,9 @@ input,textarea{background:#0f172a;color:#f8fafc;border:1px solid #475569;padding
 </div>
 
 <script>
-// Supabase Project URL and Publishable/Anon Key
-const SUPABASE_URL = "https://xropyvwefnwrjxmzdvre.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_yycF8YtgS0ldZ0E7R4aBZQ_DNz6m5mr";
+// Supabase Project URL and Publishable Key
+const SUPABASE_URL = "https://xropyvwefnwrjxmzdvre.supabase.co";[span_1](start_span)[span_1](end_span)
+const SUPABASE_ANON_KEY = "sb_publishable_yycF8YtgS0ldZ0E7R4aBZQ_DNz6m5mr";[span_2](start_span)[span_2](end_span)
 
 const FIXED_LOGIN_PIN="1234";
 const MAX_INVITED_PER_ROUND=2;
@@ -733,6 +733,10 @@ function getUserId(){
  return val||"user_01";
 }
 
+function getShopUserKey(){
+ return `${getShopId()}__${getUserId()}`;
+}
+
 function setCloudStatus(msg,isErr=false){
  const el=$("cloudSyncStatus");
  if(!el)return;
@@ -740,13 +744,19 @@ function setCloudStatus(msg,isErr=false){
  el.textContent=msg;
 }
 
+function formatHttpCloudError(status){
+ if(status===401||status===403)return `⚠️ ፈቃድ/ቁልፍ ስህተት (${status}) — Key ወይም RLS Policy ያረጋግጡ`;
+ if(status===404)return `⚠️ 'shop_credits' table አልተገኘም (404) — ጠረጴዛውን በ Supabase ይፍጠሩ`;
+ return `⚠️ Cloud sync failed (${status})`;
+}
+
 async function syncBalanceToSupabase(){
  if(!isSupabaseConfigured())return false;
- const shop_id=getShopId(),user_id=getUserId();
+ const shop_id=getShopId(),user_id=getUserId(),shop_user_key=getShopUserKey();
  writeValue(STORAGE_KEY_SHOP_ID,shop_id);
  writeValue(STORAGE_KEY_USER_ID,user_id);
  try{
-  const res=await fetch(`${SUPABASE_URL}/rest/v1/shop_credits?on_conflict=shop_id`,{
+  const res=await fetch(`${SUPABASE_URL}/rest/v1/shop_credits?on_conflict=shop_user_key`,{
    method:"POST",
    headers:{
     "Content-Type":"application/json",
@@ -755,6 +765,7 @@ async function syncBalanceToSupabase(){
     "Prefer":"resolution=merge-duplicates,return=minimal"
    },
    body:JSON.stringify({
+    shop_user_key,
     shop_id,
     user_id,
     balance:Number(creditBalance.toFixed(2)),
@@ -764,13 +775,13 @@ async function syncBalanceToSupabase(){
    })
   });
   if(!res.ok){
-   setCloudStatus(`⚠️ Cloud sync failed (${res.status})`,true);
+   setCloudStatus(formatHttpCloudError(res.status),true);
    return false;
   }
-  setCloudStatus(`✅ Cloud synced (${shop_id}: ${formatBirr(creditBalance)})`);
+  setCloudStatus(`✅ ወደ ደመና ተልኳል (${shop_id} / ${user_id}: ${formatBirr(creditBalance)})`);
   return true;
  }catch(_e){
-  setCloudStatus("⚠️ የደመና ግንኙነት አልተሳካም",true);
+  setCloudStatus("⚠️ የደመና ግንኙነት አልተሳካም (ኢንተርኔት/Hotspot ያረጋግጡ)",true);
   return false;
  }
 }
@@ -780,12 +791,12 @@ async function pullBalanceFromSupabase(){
   setCloudStatus("ℹ️ SUPABASE_URL / KEY ገና አልተሞላም",true);
   return;
  }
- const shop_id=getShopId();
+ const shop_id=getShopId(),user_id=getUserId(),shop_user_key=getShopUserKey();
  writeValue(STORAGE_KEY_SHOP_ID,shop_id);
- writeValue(STORAGE_KEY_USER_ID,getUserId());
+ writeValue(STORAGE_KEY_USER_ID,user_id);
  setCloudStatus("⏳ እየተመጣ ነው...");
  try{
-  const url=`${SUPABASE_URL}/rest/v1/shop_credits?shop_id=eq.${encodeURIComponent(shop_id)}&select=*`;
+  const url=`${SUPABASE_URL}/rest/v1/shop_credits?shop_user_key=eq.${encodeURIComponent(shop_user_key)}&select=*`;
   const res=await fetch(url,{
    headers:{
     "apikey":SUPABASE_ANON_KEY,
@@ -793,24 +804,23 @@ async function pullBalanceFromSupabase(){
    }
   });
   if(!res.ok){
-   setCloudStatus(`⚠️ Pull failed (${res.status})`,true);
+   setCloudStatus(formatHttpCloudError(res.status),true);
    return;
   }
   const rows=await res.json();
   if(!Array.isArray(rows)||!rows.length){
-   setCloudStatus(`ℹ️ '${shop_id}' በደመና ላይ አልተገኘም — ወደ ደመና ላክ ይጫኑ`,true);
+   setCloudStatus(`ℹ️ '${shop_id} / ${user_id}' በደመና ላይ አልተገኘም — ክሬዲት ሞልተው 'ወደ ደመና ላክ' ይጫኑ`,true);
    return;
   }
   const row=rows[0];
   creditBalance=Math.max(0,Number(row.balance||0));
   if(typeof row.played_games==="number")playedGames=Math.max(0,Math.floor(row.played_games));
   if(typeof row.spent_birr==="number")spentBirr=Math.max(0,Number(row.spent_birr));
-  if(row.user_id && $("cloudUserIdInput"))$("cloudUserIdInput").value=row.user_id;
   saveCreditState();
   updateCreditUI();
-  setCloudStatus(`✅ ከደመና ተመልሷል (${shop_id}: ${formatBirr(creditBalance)})`);
+  setCloudStatus(`✅ ከደመና ተመልሷል (${shop_id} / ${user_id}: ${formatBirr(creditBalance)})`);
  }catch(_e){
-  setCloudStatus("⚠️ ከደመና ማምጣት አልተቻለም",true);
+  setCloudStatus("⚠️ ከደመና ማምጣት አልተቻለም (ኢንተርኔት/Hotspot ያረጋግጡ)",true);
  }
 }
 
