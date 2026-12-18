@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="am">
 <head>
@@ -9,26 +10,32 @@
 body{margin:0;background:#0f172a;color:#f8fafc;padding:12px;overflow-x:hidden}
 .container{max-width:1280px;margin:auto;width:100%}
 
-/* Entry Login Gate (Before Game Opens) */
-.login-gate{position:fixed;inset:0;background:radial-gradient(circle at top,#1e293b 0%,#090d16 75%);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+/* Desktop / TV Cast Mode */
+body.desktop-mode{overflow-x:auto;padding:14px 18px}
+body.desktop-mode .container{width:1280px;max-width:none;min-width:1280px}
+body.desktop-mode .top-grid{grid-template-columns:1fr 1.5fr}
+body.desktop-mode .round-end-grid{grid-template-columns:1.3fr 1fr}
+body.desktop-mode .workspace-tabs{display:none}
+body.desktop-mode .workspace-grid{grid-template-columns:1.1fr 1fr 0.9fr}
+body.desktop-mode .ws-col{display:block !important}
+body.desktop-mode .stat-cards{grid-template-columns:repeat(2,1fr)}
+
+/* Entry Login Gate */
+.login-gate{position:fixed;inset:0;background:radial-gradient(circle at top,#1e293b 0%,#090d16 75%);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
 .login-gate.hidden{display:none}
-.login-card{width:100%;max-width:420px;background:#1e293b;border:2px solid #38bdf8;border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.65);text-align:center}
-.login-brand{font-size:1.5rem;font-weight:800;color:#facc15;margin:0 0 4px}
-.login-sub{color:#cbd5e1;font-size:.86rem;margin:0 0 12px;line-height:1.4}
-.login-id-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;margin-bottom:10px}
-@media(max-width:420px){.login-id-grid{grid-template-columns:1fr}}
-.login-field-label{display:block;font-size:.78rem;color:#93c5fd;font-weight:700;margin-bottom:4px}
-.login-id-input,select.login-id-input{width:100%;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#f8fafc;font-size:.9rem;font-weight:700}
-.login-pin-display{background:#0f172a;border:2px solid #475569;border-radius:10px;padding:8px 12px;font-size:1.35rem;letter-spacing:8px;color:#38bdf8;font-weight:800;min-height:44px;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
-.login-keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
-.login-key{background:#334155;color:#f8fafc;border:1px solid #475569;border-radius:10px;padding:11px 6px;font-size:1.1rem;font-weight:800;cursor:pointer}
+.login-card{width:100%;max-width:390px;background:#1e293b;border:2px solid #38bdf8;border-radius:16px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.65);text-align:center}
+.login-brand{font-size:1.55rem;font-weight:800;color:#facc15;margin:0 0 6px}
+.login-sub{color:#cbd5e1;font-size:.9rem;margin:0 0 16px;line-height:1.4}
+.login-pin-display{background:#0f172a;border:2px solid #475569;border-radius:10px;padding:10px 14px;font-size:1.45rem;letter-spacing:8px;color:#38bdf8;font-weight:800;min-height:48px;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.login-keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.login-key{background:#334155;color:#f8fafc;border:1px solid #475569;border-radius:10px;padding:12px 6px;font-size:1.15rem;font-weight:800;cursor:pointer}
 .login-key:hover{background:#475569}
 .login-key:active{transform:scale(.97)}
 .login-key.warn{background:#78350f;color:#fde68a}
 .login-key.clear{background:#7f1d1d;color:#fecaca}
-.login-submit-btn{width:100%;background:#22c55e;color:#052e16;border:0;border-radius:10px;padding:11px;font-size:1rem;font-weight:800;cursor:pointer}
+.login-submit-btn{width:100%;background:#22c55e;color:#052e16;border:0;border-radius:10px;padding:12px;font-size:1rem;font-weight:800;cursor:pointer}
 .login-submit-btn:hover{filter:brightness(1.06)}
-.login-error{min-height:22px;color:#fca5a5;font-size:.84rem;margin-top:8px;font-weight:700}
+.login-error{min-height:22px;color:#fca5a5;font-size:.86rem;margin-top:10px;font-weight:700}
 
 /* App Shell */
 .app-shell.locked{display:none}
@@ -38,7 +45,8 @@ header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
 h1{margin:0;font-size:1.35rem;color:#38bdf8;user-select:none;cursor:pointer;line-height:1.25}
 h2{margin:0 0 10px;color:#facc15;font-size:1.05rem;line-height:1.3}
 .header-right{display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:100%}
-.session-pill{background:#0f172a;border:1px solid #38bdf8;color:#bae6fd;padding:4px 10px;border-radius:999px;font-size:.78rem;font-weight:700}
+.desktop-mode-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:.78rem;border-radius:8px;background:#334155;color:#f8fafc;border:1px solid #475569}
+.desktop-mode-btn.active{background:#0ea5e9;color:#082f49;border-color:#7dd3fc;box-shadow:0 0 0 1px rgba(125,211,252,.45)}
 
 /* Controls */
 .controls{background:#1e293b;padding:10px 14px;border-radius:12px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
@@ -50,6 +58,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .btn-resume{background:#10b981;color:#022c22;box-shadow:0 0 0 2px rgba(52,211,153,.45)}
 .btn-warn{background:#f59e0b;color:#1c1917}
 .btn-draw{background:#3b82f6;color:#fff}
+.btn-shuffle{background:#0ea5e9;color:#fff}
 .btn-close-round{background:#facc15;color:#0f172a}
 .btn-reset{background:#ef4444;color:#fff}
 .btn-search{background:#a855f7;color:#fff}
@@ -57,7 +66,17 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .btn-toggle{background:#334155;color:#f8fafc;border:1px solid #475569}
 .btn-toggle.active{background:#38bdf8;color:#0f172a;border-color:#38bdf8}
 
-input,textarea,select{background:#0f172a;color:#f8fafc;border:1px solid #475569;padding:7px 10px;border-radius:6px;font-size:.92rem;max-width:100%}
+/* Shuffle Animation */
+@keyframes shakeBall{
+  0%,100%{transform:translateX(0) rotate(0)}
+  20%{transform:translateX(-6px) rotate(-6deg)}
+  40%{transform:translateX(6px) rotate(6deg)}
+  60%{transform:translateX(-5px) rotate(-4deg)}
+  80%{transform:translateX(5px) rotate(4deg)}
+}
+.shaking{animation:shakeBall 0.45s ease-in-out 2}
+
+input,textarea{background:#0f172a;color:#f8fafc;border:1px solid #475569;padding:7px 10px;border-radius:6px;font-size:.92rem;max-width:100%}
 
 /* Round-End & Winner Announcement Banner */
 .round-end-panel{background:linear-gradient(145deg,#1e293b,#052e16);border:2px solid #facc15;border-radius:14px;padding:16px;margin-bottom:14px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.4)}
@@ -79,34 +98,19 @@ input,textarea,select{background:#0f172a;color:#f8fafc;border:1px solid #475569;
 /* Top Grid: Current Call + Card Search Side-by-Side */
 .top-grid{display:grid;grid-template-columns:1fr 1.5fr;gap:14px;margin-bottom:14px;align-items:stretch}
 @media(max-width:768px){.top-grid{grid-template-columns:1fr}}
-.current-box{background:linear-gradient(145deg,#1e293b,#0f172a);border:2px solid #38bdf8;border-radius:14px;padding:16px;text-align:center;display:flex;flex-direction:column;justify-content:center;min-height:185px}
+.current-box{background:linear-gradient(145deg,#1e293b,#0f172a);border:2px solid #38bdf8;border-radius:14px;padding:16px;text-align:center;display:flex;flex-direction:column;justify-content:center;min-height:175px}
 .current-ball{font-size:3.4rem;font-weight:800;color:#facc15;line-height:1.1}
 .current-amharic{font-size:1.2rem;color:#38bdf8;margin-top:6px}
-.recent-strip{margin-top:12px;padding-top:10px;border-top:1px solid #334155;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}
-.recent-chip{background:#1e293b;border:1px solid #475569;color:#e2e8f0;padding:3px 8px;border-radius:6px;font-size:.82rem;font-weight:bold}
-.recent-chip.top-recent{background:#334155;border-color:#facc15;color:#facc15}
 
 .panel{background:#1e293b;padding:14px;border-radius:12px;min-width:0}
 .row-form{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;align-items:center}
 
-/* Called-Only B-I-N-G-O Board */
-.board{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
-@media(max-width:900px){.board{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:560px){.board{grid-template-columns:repeat(2,1fr)}}
-.col{background:#1e293b;border-radius:12px;padding:10px;text-align:center;min-height:135px;border:1px solid #334155;min-width:0}
-.col-header{font-size:1.2rem;font-weight:800;padding:6px 10px;border-radius:7px;margin-bottom:8px;color:#0f172a;display:flex;justify-content:space-between;align-items:center}
-.col-count{font-size:.78rem;background:rgba(15,23,42,.22);color:#0f172a;padding:2px 7px;border-radius:999px}
-.col-B .col-header{background:#60a5fa}
-.col-I .col-header{background:#f472b6}
-.col-N .col-header{background:#a78bfa}
-.col-G .col-header{background:#34d399}
-.col-O .col-header{background:#fbbf24}
-
-.called-col-list{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;min-height:68px;align-content:start}
-@media(max-width:560px){.called-col-list{grid-template-columns:repeat(4,1fr);gap:5px}}
-.called-badge{padding:7px 4px;border-radius:7px;background:#22c55e;color:#052e16;font-weight:800;font-size:.92rem;box-shadow:0 2px 4px rgba(0,0,0,.25)}
-.called-badge.latest{background:#facc15;color:#0f172a;outline:2px solid #fff}
-.empty-col-note{grid-column:1/-1;color:#64748b;font-size:.82rem;padding:14px 4px}
+/* Compact Called Sequence Strip */
+.sequence-section{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:10px 12px;margin-bottom:14px}
+.sequence-top-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.called-sequence-strip{display:flex;flex-wrap:wrap;gap:6px;max-height:92px;overflow-y:auto;background:#0f172a;padding:8px;border-radius:10px;border:1px solid #334155;align-items:center}
+.seq-chip{background:#22c55e;color:#052e16;font-weight:800;font-size:.86rem;padding:4px 8px;border-radius:7px;line-height:1.2}
+.seq-chip.latest{background:#facc15;color:#0f172a;outline:2px solid #fff}
 
 /* Bottom Workspace Tabs */
 .workspace-tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
@@ -170,11 +174,6 @@ input,textarea,select{background:#0f172a;color:#f8fafc;border:1px solid #475569;
 .admin-unlocked{background:#052e16;padding:10px;border-radius:8px;margin-top:8px;border:1px solid #22c55e}
 .pin-change-box{margin-top:10px;padding-top:10px;border-top:1px solid rgba(134,239,172,.25);display:flex;flex-direction:column;gap:8px}
 
-/* Account Directory Inside Admin */
-.account-list-box{background:#0f172a;border:1px solid #334155;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto}
-.account-row{background:#1e293b;border:1px solid #475569;border-radius:7px;padding:7px 10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:.84rem}
-.account-row.active-acc{border-color:#38bdf8;background:#0c4a6e}
-
 /* History */
 .history-log-list{max-height:290px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 .history-item{background:#0f172a;border-left:3px solid #38bdf8;border-radius:6px;padding:7px 9px;font-size:.82rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px}
@@ -189,36 +188,21 @@ input,textarea,select{background:#0f172a;color:#f8fafc;border:1px solid #475569;
 .win-banner{margin-top:8px;padding:8px 10px;border-radius:8px;font-weight:bold;font-size:.9rem}
 .win-yes{background:#14532d;color:#86efac;border:1px solid #22c55e}
 .win-no{background:#334155;color:#e2e8f0}
+.win-late{background:#78350f;color:#fde68a;border:1px solid #f59e0b}
 .win-unreg{background:#7f1d1d;color:#fecaca;border:1px solid #ef4444}
-.search-opt-label{display:inline-flex;align-items:center;gap:5px;font-size:.8rem;color:#cbd5e1;cursor:pointer;user-select:none}
 .muted{color:#94a3b8;font-size:.84rem}
+
+/* Footer */
+.app-footer{margin-top:16px;padding:10px 14px;background:#1e293b;border-radius:12px;border-top:1px solid #334155;text-align:center;color:#94a3b8;font-size:.84rem}
 </style>
 </head>
 <body>
 
-<!-- Entry Login Gate: Shop ID + User ID + PIN Before Game Opens -->
 <div class="login-gate" id="loginGate">
   <div class="login-card">
     <h2 class="login-brand">🎱 ፕሮ ቢንጎ</h2>
-    <p class="login-sub">የተፈጠረ መለያ ይምረጡ ወይም <b>Shop ID</b> እና <b>User ID</b> ያስገቡ፣ ከዚያ የመግቢያ ፒን (<b>1234</b>) ይጫኑ።</p>
-
-    <div style="text-align:left;margin-bottom:8px">
-      <label class="login-field-label" for="entryPresetSelect">📋 በአድሚን የተፈጠሩ መለያዎች (Quick Select)</label>
-      <select id="entryPresetSelect" class="login-id-input"></select>
-    </div>
-
-    <div class="login-id-grid">
-      <div>
-        <label class="login-field-label" for="entryShopIdInput">🏪 Shop ID</label>
-        <input type="text" id="entryShopIdInput" class="login-id-input" placeholder="ለምሳሌ: shop_01" autocomplete="off">
-      </div>
-      <div>
-        <label class="login-field-label" for="entryUserIdInput">👤 User ID</label>
-        <input type="text" id="entryUserIdInput" class="login-id-input" placeholder="ለምሳሌ: user_01" autocomplete="off">
-      </div>
-    </div>
-
-    <input type="password" id="entryPinInput" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="off" style="width:100%;text-align:center;font-size:1.2rem;letter-spacing:6px;margin-bottom:8px">
+    <p class="login-sub">ጨዋታውን ለመክፈት የመግቢያ ፒን ያስገቡ (መነሻ ፒን፡ <b>1234</b>)</p>
+    <input type="password" id="entryPinInput" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="off" style="width:100%;text-align:center;font-size:1.25rem;letter-spacing:6px;margin-bottom:10px">
     <div class="login-pin-display" id="entryPinDots">••••</div>
     <div class="login-keypad">
       <button type="button" class="login-key" data-lkey="1">1</button>
@@ -241,29 +225,34 @@ input,textarea,select{background:#0f172a;color:#f8fafc;border:1px solid #475569;
 
 <div class="container app-shell locked" id="appShell">
 
-<!-- Header -->
 <header>
   <h1 id="brandTitle" title="ለአድሚን ፓነል 3 ጊዜ ይንኩ (Shortcut: F9 ወይም Alt+A)">🎱 ፕሮ ቢንጎ</h1>
   <div class="header-right">
-    <span class="session-pill" id="activeSessionPill">🏪 shop_01 • 👤 user_01</span>
     <div class="muted" id="statusText">ተጠርቷል: 0 / 75 | ካርዶች: 0 / 400</div>
     <div style="display:flex;align-items:center;gap:6px;background:#0f172a;padding:4px 10px;border-radius:999px;border:1px solid #334155">
       <span class="muted" style="font-size:.8rem">💼 ክሬዲት:</span>
       <span class="credit-badge" id="publicCreditBadge">0.00 ብር</span>
       <button type="button" class="q-btn" id="toggleCreditDisplayBtn" style="padding:2px 7px;font-size:.75rem">ደብቅ</button>
     </div>
-    <button type="button" class="q-btn" id="switchSessionBtn" style="padding:5px 10px;font-size:.78rem" title="Shop ID / User ID ይቀይሩ">🔄 መለያ ቀይር</button>
+    <button type="button" class="desktop-mode-btn" id="desktopModeBtn" title="ለTV Cast / ዴስክቶፕ እይታ ቀይር" aria-pressed="false">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+        <line x1="8" y1="21" x2="16" y2="21"></line>
+        <line x1="12" y1="17" x2="12" y2="21"></line>
+      </svg>
+      <span>ዴስክቶፕ ሞድ</span>
+    </button>
     <button type="button" class="q-btn" id="lockAppBtn" style="padding:5px 10px;font-size:.78rem" title="ወደ መግቢያ ፒን ይመለሳል">🔒 ቆልፍ</button>
   </div>
 </header>
 
-<!-- Main Action Controls -->
 <div class="controls">
   <div class="btn-group">
     <button class="btn-primary" id="startBtn">▶ አውቶማቲክ ጀምር</button>
     <button class="btn-resume" id="resumeBtn" style="display:none">⏯ ቀጥል (Resume)</button>
     <button class="btn-warn" id="pauseBtn" disabled>⏸ አቁም</button>
     <button class="btn-draw" id="drawOneBtn">🎲 አንድ ቁጥር ጥራ</button>
+    <button class="btn-shuffle" id="shuffleBtn" title="የቀሩትን ቁጥሮች በአዲስ ቅደም ተከተል ይፈውዛል">🔀 ፈውዝ (Shuffle)</button>
     <button class="btn-close-round" id="closeRoundBtn" disabled title="የተመዘገቡ ካርዶችን ሳያጠፋ ዙሩን ይዘጋል">🏁 ዙር ዝጋ</button>
     <button class="btn-reset" id="resetBtn" title="የቀደመውን ዙር አጽድቶ አዲስ ዙር ይጀምራል">↺ አዲስ ዙር</button>
   </div>
@@ -272,7 +261,6 @@ input,textarea,select{background:#0f172a;color:#f8fafc;border:1px solid #475569;
   </div>
 </div>
 
-<!-- Round-End & Winner Announcement Banner -->
 <div class="round-end-panel" id="roundEndPanel">
   <div class="round-end-header">
     <h2 class="round-end-title">🏆 የዙር መዝጊያ እና አሸናፊ ማሳወቂያ (Round Closed)</h2>
@@ -296,7 +284,6 @@ input,textarea,select{background:#0f172a;color:#f8fafc;border:1px solid #475569;
   </div>
 </div>
 
-<!-- Collapsible Audio Settings & Audio Check -->
 <div class="settings-drawer" id="settingsDrawer">
   <label class="muted">በድምፅ መካከል (ሰከንድ): <input type="number" id="intervalInput" min="0" max="30" value="2" style="width:65px"></label>
   <label class="muted">የስፒከር ማንቂያ (ms): <input type="number" id="wakeupMsInput" min="0" max="1500" step="50" value="200" style="width:75px"></label>
@@ -305,10 +292,10 @@ input,textarea,select{background:#0f172a;color:#f8fafc;border:1px solid #475569;
   <button type="button" class="btn-draw" id="pickAudioFolderBtn" style="padding:6px 10px;font-size:.82rem">📁 የድምፅ ፎልደር/ፋይል ምረጥ</button>
   <button type="button" class="q-btn" id="testBeepBtn" style="padding:6px 10px;font-size:.82rem">🔔 ስፒከር ፈትሽ</button>
   <button type="button" class="q-btn" id="testAudioFilesBtn" style="padding:6px 10px;font-size:.82rem">🔊 ፋይሎች ፈትሽ</button>
+  <button type="button" class="q-btn" id="testTooLateBtn" style="padding:6px 10px;font-size:.82rem">⏰ too_late ፈትሽ</button>
   <span class="muted" id="audioCheckResult">ድምፅ: የተቀዳ MP3 (በተመረጠ ፋይል ወይም በ audio/ ፎልደር)</span>
 </div>
 
-<!-- Hidden Admin Panel -->
 <div class="admin-modal-box" id="adminCreditBox">
   <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:6px;margin-bottom:10px;gap:8px;flex-wrap:wrap">
     <h2 style="margin:0;color:#fbbf24">🎟️ የአጫዋች የብር ክሬዲት እና አድሚን (Admin Panel)</h2>
@@ -325,7 +312,7 @@ input,textarea,select{background:#0f172a;color:#f8fafc;border:1px solid #475569;
 
   <div id="adminLockSection" class="admin-locked">
     <div class="row-form" style="margin-bottom:0">
-      <span class="muted">🔐 PIN ያስገቡ (ቋሚ ፒን: 1234):</span>
+      <span class="muted">🔐 PIN ያስገቡ (መነሻ ፒን: 1234):</span>
       <input type="password" id="adminPinInput" placeholder="Admin PIN" autocomplete="off" style="width:130px">
       <button type="button" class="btn-draw" id="unlockAdminBtn">ክፈት (Unlock)</button>
       <span class="muted" id="pinMsgText" style="color:#fca5a5"></span>
@@ -334,55 +321,28 @@ input,textarea,select{background:#0f172a;color:#f8fafc;border:1px solid #475569;
 
   <div id="adminTopupSection" class="admin-unlocked" style="display:none">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
-      <strong style="color:#86efac">🔓 አድሚን ተከፍቷል — የመለያ አስተዳደር እና የብር ክሬዲት</strong>
+      <strong style="color:#86efac">🔓 አድሚን ተከፍቷል — የብር ክሬዲት ማስተካከያ</strong>
       <button type="button" class="q-btn" id="lockAdminBtn">🔒 ቆልፍ</button>
     </div>
 
-    <!-- Create & Manage Shop ID + User ID Accounts -->
-    <div class="pin-change-box" style="margin-top:0;padding-top:0;border-top:0">
-      <div style="font-weight:700;color:#fde68a;font-size:.88rem">➕ አዲስ Shop ID እና User ID መፍጠር (Create Account)</div>
-      <div class="row-form" style="margin-bottom:4px">
-        <input type="text" id="newAccShopId" placeholder="Shop ID (ለምሳሌ: shop_02)" style="width:140px">
-        <input type="text" id="newAccShopName" placeholder="የሱቅ ስም (አማራጭ)" style="width:150px">
-        <input type="text" id="newAccUserId" placeholder="User ID (ለምሳሌ: user_02)" style="width:140px">
-        <input type="text" id="newAccUserName" placeholder="የተጠቃሚ ስም (አማራጭ)" style="width:150px">
-        <button type="button" class="btn-primary" id="createAccountBtn" style="padding:7px 12px;font-size:.84rem">✚ መለያ ፍጠር (Create)</button>
-      </div>
-      <div class="muted" id="accountManageMsg" style="color:#86efac"></div>
-      <div class="account-list-box" id="accountDirectoryList"></div>
-    </div>
-
-    <div class="pin-change-box">
-      <div style="font-weight:700;color:#cbd5e1;font-size:.86rem">☁️ የአሁኑ መለያ Cloud Sync (Supabase)</div>
-      <div class="row-form" style="margin-bottom:0">
-        <label class="muted">Shop ID: <input type="text" id="cloudShopIdInput" value="shop_01" placeholder="e.g. shop_01" style="width:120px"></label>
-        <label class="muted">User ID: <input type="text" id="cloudUserIdInput" value="user_01" placeholder="e.g. user_01" style="width:120px"></label>
-        <button type="button" class="btn-draw" id="cloudPullBtn" style="padding:6px 10px;font-size:.82rem">☁️ ከደመና አምጣ</button>
-        <button type="button" class="btn-primary" id="cloudPushBtn" style="padding:6px 10px;font-size:.82rem">☁️ ወደ ደመና ላክ</button>
-        <span class="muted" id="cloudSyncStatus"></span>
+    <div class="row-form">
+      <div class="quick-btns" style="margin-top:0">
+        <button type="button" class="q-btn topup-quick" data-add="1000">+1,000</button>
+        <button type="button" class="q-btn topup-quick" data-add="5000">+5,000</button>
+        <button type="button" class="q-btn topup-quick" data-add="10000">+10,000</button>
+        <button type="button" class="q-btn topup-quick" data-add="25000">+25,000</button>
+        <button type="button" class="q-btn deduct-quick" data-sub="500">-500</button>
+        <button type="button" class="q-btn deduct-quick" data-sub="1000">-1,000</button>
+        <button type="button" class="q-btn deduct-quick" data-sub="5000">-5,000</button>
       </div>
     </div>
 
-    <div class="pin-change-box">
-      <div class="row-form" style="margin-bottom:4px">
-        <div class="quick-btns" style="margin-top:0">
-          <button type="button" class="q-btn topup-quick" data-add="1000">+1,000</button>
-          <button type="button" class="q-btn topup-quick" data-add="5000">+5,000</button>
-          <button type="button" class="q-btn topup-quick" data-add="10000">+10,000</button>
-          <button type="button" class="q-btn topup-quick" data-add="25000">+25,000</button>
-          <button type="button" class="q-btn deduct-quick" data-sub="500">-500</button>
-          <button type="button" class="q-btn deduct-quick" data-sub="1000">-1,000</button>
-          <button type="button" class="q-btn deduct-quick" data-sub="5000">-5,000</button>
-        </div>
-      </div>
-
-      <div class="row-form" style="margin-bottom:0">
-        <input type="number" id="topupAmountInput" min="0" step="any" value="1000" placeholder="የብር መጠን" style="width:125px">
-        <button type="button" class="btn-primary" id="addCreditBtn">+ ጨምር</button>
-        <button type="button" class="btn-warn" id="deductCreditBtn">- ቀንስ</button>
-        <button type="button" class="btn-reset" id="zeroCreditBtn">0 አድርግ (Zero)</button>
-        <span class="muted" id="topupStatusText" style="color:#86efac"></span>
-      </div>
+    <div class="row-form">
+      <input type="number" id="topupAmountInput" min="0" step="any" value="1000" placeholder="የብር መጠን" style="width:125px">
+      <button type="button" class="btn-primary" id="addCreditBtn">+ ጨምር</button>
+      <button type="button" class="btn-warn" id="deductCreditBtn">- ቀንስ</button>
+      <button type="button" class="btn-reset" id="zeroCreditBtn">0 አድርግ (Zero)</button>
+      <span class="muted" id="topupStatusText" style="color:#86efac"></span>
     </div>
 
     <div class="pin-change-box">
@@ -391,7 +351,26 @@ input,textarea,select{background:#0f172a;color:#f8fafc;border:1px solid #475569;
         <button type="button" class="btn-reset" id="adminClearHistoryBtn" style="padding:6px 10px;font-size:.82rem">🗑️ ሂስትሪ አጽዳ</button>
         <span class="muted" id="historyAdminMsg" style="color:#fde68a"></span>
       </div>
-      <div class="muted" style="color:#86efac;font-size:.8rem">ℹ️ የመግቢያ ፒን ቋሚ ነው (<b>1234</b>) — በአጫዋች ሊቀየር አይችልም።</div>
+    </div>
+
+    <div class="pin-change-box">
+      <div class="muted" style="color:#cbd5e1">🔑 የአድሚን ፒን መቀየሪያ (Change Admin PIN)</div>
+      <div class="row-form" style="margin-bottom:0">
+        <input type="password" id="newAdminPinInput" inputmode="numeric" maxlength="12" placeholder="አዲስ አድሚን ፒን" autocomplete="off" style="width:150px">
+        <button type="button" class="btn-primary" id="saveAdminPinBtn" style="padding:6px 10px;font-size:.82rem">💾 አድሚን ፒን ቀይር</button>
+        <button type="button" class="q-btn" id="resetAdminPinBtn" style="padding:6px 10px;font-size:.82rem">↺ ወደ 1234 መልስ</button>
+        <span class="muted" id="adminPinChangeMsg" style="color:#86efac"></span>
+      </div>
+    </div>
+
+    <div class="pin-change-box">
+      <div class="muted" style="color:#cbd5e1">👤 የዩዘር (የመግቢያ) ፒን መቀየሪያ (Change User Login PIN)</div>
+      <div class="row-form" style="margin-bottom:0">
+        <input type="password" id="newUserPinInput" inputmode="numeric" maxlength="12" placeholder="አዲስ የዩዘር ፒን" autocomplete="off" style="width:150px">
+        <button type="button" class="btn-draw" id="saveUserPinBtn" style="padding:6px 10px;font-size:.82rem">💾 የዩዘር ፒን ቀይር</button>
+        <button type="button" class="q-btn" id="resetUserPinBtn" style="padding:6px 10px;font-size:.82rem">↺ ወደ 1234 መልስ</button>
+        <span class="muted" id="userPinChangeMsg" style="color:#86efac"></span>
+      </div>
     </div>
 
     <div class="pin-change-box">
@@ -406,25 +385,17 @@ input,textarea,select{background:#0f172a;color:#f8fafc;border:1px solid #475569;
   </div>
 </div>
 
-<!-- Top Grid: Called Ball + Card Search -->
 <div class="top-grid">
-  <div class="current-box">
+  <div class="current-box" id="currentBox">
     <div class="muted">የተጠራ ቁጥር</div>
     <div class="current-ball" id="currentCode">--</div>
     <div class="current-amharic" id="currentAmharic">ለመጀመር ይጫኑ</div>
     <div class="muted" id="audioStatus" style="margin-top:8px">የተቀዳ MP3 ድምፅ ዝግጁ ነው</div>
-    <div class="recent-strip" id="recentStrip">
-      <span class="muted" style="font-size:.78rem">የቅርብ ጊዜ የተጠሩ:</span>
-      <span class="muted" style="font-size:.78rem">ምንም አልተጠራም</span>
-    </div>
   </div>
 
   <div class="panel">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px">
       <h2 style="margin:0">🔍 ቢንጎ ካርድ ፍለጋ እና ማረጋገጫ</h2>
-      <label class="search-opt-label" title="ሲበራ ያልተመዘገበ ካርቴላም ሰንጠረዡ ለፍተሻ ይታያል">
-        <input type="checkbox" id="checkUnregisteredToggle"> ያልተመዘገበም ፍተሽ
-      </label>
     </div>
     <div class="row-form">
       <input type="number" id="searchCardInput" min="1" max="400" placeholder="የካርድ ቁጥር (1-400)" style="flex:1;min-width:140px">
@@ -436,20 +407,23 @@ input,textarea,select{background:#0f172a;color:#f8fafc;border:1px solid #475569;
   </div>
 </div>
 
-<!-- Called-Only B-I-N-G-O Board -->
-<div class="board" id="board"></div>
+<div class="sequence-section">
+  <div class="sequence-top-bar">
+    <h2 style="margin:0">📋 የተጠሩ ቁጥሮች በቅደም ተከተል</h2>
+    <span class="muted" id="allCalledSequenceText">ምንም አልተጠራም</span>
+  </div>
+  <div class="called-sequence-strip" id="calledSequenceStrip">
+    <span class="muted">የተጠራ ቁጥር የለም</span>
+  </div>
+</div>
 
-<!-- Mobile/Tablet Tab Switcher for Bottom Tools -->
 <div class="workspace-tabs">
   <button type="button" class="btn-toggle active" data-tab="col-reg">📝 ካርድ ምዝገባ</button>
   <button type="button" class="btn-toggle" data-tab="col-fin">💰 መደብ እና ደራሽ</button>
   <button type="button" class="btn-toggle" data-tab="col-his">📜 የጨዋታ ሂስትሪ</button>
 </div>
 
-<!-- Bottom 3-Column Compact Workspace -->
 <div class="workspace-grid">
-  
-  <!-- Column 1: Registration + Guest Invite -->
   <div class="panel ws-col active-tab" id="col-reg">
     <h2>📝 የካርድ ምዝገባ እና ግብዣ (1 - 400)</h2>
     <div class="keypad-box">
@@ -482,10 +456,8 @@ input,textarea,select{background:#0f172a;color:#f8fafc;border:1px solid #475569;
     <div class="registered-tags" id="registeredTags"></div>
   </div>
 
-  <!-- Column 2: Finance & Derash -->
   <div class="panel ws-col" id="col-fin">
     <h2>💰 መደብ እና ደራሽ ስሌት</h2>
-
     <div class="fin-block">
       <label class="fin-label" for="betAmountInput">መደብ ብር (Amount):</label>
       <div class="quick-btns">
@@ -544,7 +516,6 @@ input,textarea,select{background:#0f172a;color:#f8fafc;border:1px solid #475569;
     </div>
   </div>
 
-  <!-- Column 3: Game & Finance History -->
   <div class="panel ws-col" id="col-his">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap">
       <h2 style="margin:0">📜 የጨዋታ እና የገንዘብ ሂስትሪ</h2>
@@ -566,209 +537,31 @@ input,textarea,select{background:#0f172a;color:#f8fafc;border:1px solid #475569;
       <div class="muted" id="tgCopyStatus" style="font-size:.78rem;margin-top:6px"></div>
     </div>
   </div>
-
 </div>
+
+<footer class="app-footer">© ፎቶ ብርሽ 2026</footer>
 </div>
 
 <script>
-// Supabase Project URL and Publishable Key
-const SUPABASE_URL = "https://xropyvwefnwrjxmzdvre.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_yycF8YtgS0ldZ0E7R4aBZQ_DNz6m5mr";
-
-const FIXED_LOGIN_PIN="1234";
+const DEFAULT_PIN="1234";
 const MAX_INVITED_PER_ROUND=2;
-const STORAGE_KEY_SHOP_ID="pro_bingo_shop_id_v1";
-const STORAGE_KEY_USER_ID="pro_bingo_user_id_v1";
-const STORAGE_KEY_ACCOUNTS="pro_bingo_created_accounts_v1";
+const STORAGE_KEY_CREDITS="bingo_brsh_birr_credits_v3";
+const STORAGE_KEY_PLAYED="bingo_brsh_played_games_v3";
+const STORAGE_KEY_SPENT="bingo_brsh_spent_birr_v3";
+const STORAGE_KEY_HISTORY="bingo_brsh_game_history_v3";
+const STORAGE_KEY_SHOW_CREDIT="bingo_brsh_show_credit_v3";
+const STORAGE_KEY_SHOW_HISTORY="bingo_brsh_show_history_v3";
+const STORAGE_KEY_DESKTOP_MODE="bingo_brsh_desktop_mode_v1";
+const STORAGE_KEY_REG_CARDS="bingo_brsh_reg_cards_v1";
+const STORAGE_KEY_INV_CARDS="bingo_brsh_inv_cards_v1";
+const STORAGE_KEY_SERIES_USED="bingo_brsh_series_used_v1";
+const STORAGE_KEY_ADMIN_PIN="bingo_brsh_admin_pin_v1";
+const STORAGE_KEY_USER_PIN="bingo_brsh_user_pin_v1";
 const LOW_CREDIT_THRESHOLD=500;
 const ETH_MONTHS=["መስከረም","ጥቅምት","ኅዳር","ታኅሣሥ","ጥር","የካቲት","መጋቢት","ሚያዝያ","ግንቦት","ሰኔ","ሐምሌ","ነሐሴ","ጳጉሜ"];
 
 let memoryStore={};
 const uploadedAudioMap=new Map();
-
-function normalizeIdentityPart(rawVal, fallbackVal){
- const cleaned=String(rawVal||"").trim().toLowerCase().replace(/\s+/g,"_");
- return cleaned||fallbackVal;
-}
-
-function getShopId(){
- const inputVal=$("cloudShopIdInput")?$("cloudShopIdInput").value:($("entryShopIdInput")?$("entryShopIdInput").value:null);
- const storedVal=readValue(STORAGE_KEY_SHOP_ID,"shop_01");
- return normalizeIdentityPart(inputVal!==null?inputVal:storedVal,"shop_01");
-}
-
-function getUserId(){
- const inputVal=$("cloudUserIdInput")?$("cloudUserIdInput").value:($("entryUserIdInput")?$("entryUserIdInput").value:null);
- const storedVal=readValue(STORAGE_KEY_USER_ID,"user_01");
- return normalizeIdentityPart(inputVal!==null?inputVal:storedVal,"user_01");
-}
-
-function getShopUserKey(){
- return `${getShopId()}__${getUserId()}`;
-}
-
-function scopedKey(baseKey){
- return `pro_bingo__${getShopUserKey()}__${baseKey}`;
-}
-
-function readCreatedAccounts(){
- const fallback=[{
-  key:"shop_01__user_01",
-  shopId:"shop_01",
-  userId:"user_01",
-  shopName:"ዋና ሱቅ",
-  userName:"ተጠቃሚ 01"
- }];
- const raw=readValue(STORAGE_KEY_ACCOUNTS,null);
- if(!raw)return fallback;
- try{
-  const parsed=JSON.parse(raw);
-  if(!Array.isArray(parsed))return fallback;
-  return parsed
-   .map(acc=>{
-    const sId=normalizeIdentityPart(acc.shopId,"");
-    const uId=normalizeIdentityPart(acc.userId,"");
-    if(!sId||!uId)return null;
-    return {
-     key:`${sId}__${uId}`,
-     shopId:sId,
-     userId:uId,
-     shopName:String(acc.shopName||"").trim(),
-     userName:String(acc.userName||"").trim()
-    };
-   })
-   .filter(Boolean);
- }catch(_e){
-  return fallback;
- }
-}
-
-function writeCreatedAccounts(list){
- writeValue(STORAGE_KEY_ACCOUNTS,JSON.stringify(list));
-}
-
-function isAccountCreated(shopId,userId){
- const targetKey=`${normalizeIdentityPart(shopId,"")}__${normalizeIdentityPart(userId,"")}`;
- return readCreatedAccounts().some(a=>a.key===targetKey);
-}
-
-function formatAccountLabel(acc){
- const extra=[acc.shopName,acc.userName].filter(Boolean).join(" / ");
- return `${acc.shopId} • ${acc.userId}${extra?` (${extra})`:""}`;
-}
-
-function renderAccountSelectors(){
- const accounts=readCreatedAccounts();
- const activeKey=getShopUserKey();
- const sel=$("entryPresetSelect");
- if(sel){
-  if(!accounts.length){
-   sel.innerHTML='<option value="">-- በአድሚን የተፈጠረ መለያ የለም --</option>';
-  }else{
-   sel.innerHTML='<option value="">-- የተፈጠረ መለያ ይምረጡ ወይም ይጻፉ --</option>'+accounts.map(acc=>{
-    const selected=acc.key===activeKey?" selected":"";
-    return `<option value="${acc.key}"${selected}>${formatAccountLabel(acc)}</option>`;
-   }).join("");
-  }
- }
- const listBox=$("accountDirectoryList");
- if(listBox){
-  if(!accounts.length){
-   listBox.innerHTML='<div class="muted">ምንም የተፈጠረ መለያ የለም — ከላይ Shop ID እና User ID አስገብተው ይፍጠሩ።</div>';
-   return;
-  }
-  listBox.innerHTML=accounts.map(acc=>{
-   const isCurrent=acc.key===activeKey;
-   return `
-    <div class="account-row${isCurrent?" active-acc":""}">
-      <div>
-        <strong>🏪 ${acc.shopId}</strong> • <strong>👤 ${acc.userId}</strong>
-        ${(acc.shopName||acc.userName)?`<span class="muted"> (${[acc.shopName,acc.userName].filter(Boolean).join(" • ")})</span>`:""}
-        ${isCurrent?'<span style="color:#4ade80;font-weight:800;margin-left:6px">● አሁን የተመረጠ</span>':""}
-      </div>
-      <div style="display:flex;gap:6px">
-        <button type="button" class="btn-draw acc-select-btn" data-key="${acc.key}" style="padding:4px 8px;font-size:.76rem">ምረጥ</button>
-        <button type="button" class="btn-reset acc-del-btn" data-key="${acc.key}" style="padding:4px 8px;font-size:.76rem">ሰርዝ</button>
-      </div>
-    </div>
-   `;
-  }).join("");
-
-  listBox.querySelectorAll(".acc-select-btn").forEach(btn=>{
-   btn.addEventListener("click",()=>{
-    const found=readCreatedAccounts().find(a=>a.key===btn.dataset.key);
-    if(!found)return;
-    selectAndActivateAccount(found.shopId,found.userId);
-    if($("accountManageMsg"))$("accountManageMsg").textContent=`✅ ወደ '${found.shopId} / ${found.userId}' ተቀይሯል።`;
-   });
-  });
-
-  listBox.querySelectorAll(".acc-del-btn").forEach(btn=>{
-   btn.addEventListener("click",()=>{
-    const filtered=readCreatedAccounts().filter(a=>a.key!==btn.dataset.key);
-    writeCreatedAccounts(filtered);
-    renderAccountSelectors();
-    if($("accountManageMsg"))$("accountManageMsg").textContent="🗑️ መለያው ተሰርዟል።";
-   });
-  });
- }
-}
-
-function selectAndActivateAccount(shopId,userId){
- const sId=normalizeIdentityPart(shopId,"shop_01");
- const uId=normalizeIdentityPart(userId,"user_01");
- writeValue(STORAGE_KEY_SHOP_ID,sId);
- writeValue(STORAGE_KEY_USER_ID,uId);
- if($("entryShopIdInput"))$("entryShopIdInput").value=sId;
- if($("entryUserIdInput"))$("entryUserIdInput").value=uId;
- if($("cloudShopIdInput"))$("cloudShopIdInput").value=sId;
- if($("cloudUserIdInput"))$("cloudUserIdInput").value=uId;
- reloadSessionScopedData();
- renderAccountSelectors();
-}
-
-function createAdminAccount(){
- if(!adminUnlocked)return;
- const sId=normalizeIdentityPart($("newAccShopId")?$("newAccShopId").value:"","");
- const uId=normalizeIdentityPart($("newAccUserId")?$("newAccUserId").value:"","");
- const sName=String($("newAccShopName")?$("newAccShopName").value:"").trim();
- const uName=String($("newAccUserName")?$("newAccUserName").value:"").trim();
-
- if(!sId||!uId){
-  if($("accountManageMsg")){$("accountManageMsg").style.color="#fca5a5";$("accountManageMsg").textContent="❌ እባክዎ Shop ID እና User ID ያስገቡ።";}
-  return;
- }
-
- const accounts=readCreatedAccounts();
- const key=`${sId}__${uId}`;
- const existsIdx=accounts.findIndex(a=>a.key===key);
- const record={key,shopId:sId,userId:uId,shopName:sName,userName:uName};
- if(existsIdx>=0)accounts[existsIdx]=record;
- else accounts.push(record);
-
- writeCreatedAccounts(accounts);
- if($("newAccShopId"))$("newAccShopId").value="";
- if($("newAccShopName"))$("newAccShopName").value="";
- if($("newAccUserId"))$("newAccUserId").value="";
- if($("newAccUserName"))$("newAccUserName").value="";
-
- selectAndActivateAccount(sId,uId);
- if($("accountManageMsg")){
-  $("accountManageMsg").style.color="#86efac";
-  $("accountManageMsg").textContent=`✅ መለያ '${sId} / ${uId}' ተፈጥሯል እና ተመርጧል።`;
- }
-}
-
-function syncSessionInputsAndPill(){
- const sId=getShopId(),uId=getUserId();
- writeValue(STORAGE_KEY_SHOP_ID,sId);
- writeValue(STORAGE_KEY_USER_ID,uId);
- if($("entryShopIdInput") && document.activeElement!==$("entryShopIdInput"))$("entryShopIdInput").value=sId;
- if($("entryUserIdInput") && document.activeElement!==$("entryUserIdInput"))$("entryUserIdInput").value=uId;
- if($("cloudShopIdInput") && document.activeElement!==$("cloudShopIdInput"))$("cloudShopIdInput").value=sId;
- if($("cloudUserIdInput") && document.activeElement!==$("cloudUserIdInput"))$("cloudUserIdInput").value=uId;
- if($("activeSessionPill"))$("activeSessionPill").textContent=`🏪 ${sId} • 👤 ${uId}`;
-}
 
 function setCookie(name,value,days=365){
  try{
@@ -813,7 +606,15 @@ function writeValue(key,val){
  setCookie(key,strVal,365);
 }
 
-function getFixedPin(){return FIXED_LOGIN_PIN;}
+function getAdminPin(){
+ const saved=String(readValue(STORAGE_KEY_ADMIN_PIN,DEFAULT_PIN)||"").trim();
+ return saved||DEFAULT_PIN;
+}
+
+function getUserPin(){
+ const saved=String(readValue(STORAGE_KEY_USER_PIN,DEFAULT_PIN)||"").trim();
+ return saved||DEFAULT_PIN;
+}
 
 function readStoredNum(key,fallback){
  const raw=readValue(key,null);
@@ -825,7 +626,7 @@ function readStoredNum(key,fallback){
 function writeStoredNum(key,val){writeValue(key,String(val));}
 
 function readGameHistory(){
- const raw=readValue(scopedKey("game_history_v3"),"[]");
+ const raw=readValue(STORAGE_KEY_HISTORY,"[]");
  try{
   const parsed=JSON.parse(raw);
   return Array.isArray(parsed)?parsed.filter(x=>x && x.type==="game"):[];
@@ -833,50 +634,23 @@ function readGameHistory(){
 }
 
 function writeGameHistory(list){
- writeValue(scopedKey("game_history_v3"),JSON.stringify(list.filter(x=>x && x.type==="game")));
+ writeValue(STORAGE_KEY_HISTORY,JSON.stringify(list.filter(x=>x && x.type==="game")));
 }
 
-function readSavedCardSet(baseKey){
- const raw=readValue(scopedKey(baseKey),"[]");
+function readSavedCardSet(storageKey){
+ const raw=readValue(storageKey,"[]");
  try{
   const parsed=JSON.parse(raw);
   if(!Array.isArray(parsed))return new Set();
   const valid=parsed.map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=400);
-  if(baseKey==="inv_cards_v1")return new Set(valid.slice(0,MAX_INVITED_PER_ROUND));
+  if(storageKey===STORAGE_KEY_INV_CARDS)return new Set(valid.slice(0,MAX_INVITED_PER_ROUND));
   return new Set(valid);
  }catch(_e){return new Set();}
 }
 
 function saveCardSets(){
- writeValue(scopedKey("reg_cards_v1"),JSON.stringify([...registeredCards]));
- writeValue(scopedKey("inv_cards_v1"),JSON.stringify([...invitedCards]));
-}
-
-function reloadSessionScopedData(){
- syncSessionInputsAndPill();
- creditBalance=Math.max(0,readStoredNum(scopedKey("birr_credits_v3"),0));
- playedGames=Math.max(0,Math.floor(readStoredNum(scopedKey("played_games_v3"),0)));
- spentBirr=Math.max(0,readStoredNum(scopedKey("spent_birr_v3"),0));
- gamesUsedInSeries=Math.max(0,Math.floor(readStoredNum(scopedKey("series_used_v1"),0)));
- gameHistory=readGameHistory();
- creditDisplayVisible=readValue(scopedKey("show_credit_v3"),"1")!=="0";
- historyDisplayVisible=readValue(scopedKey("show_history_v3"),"1")!=="0";
- registeredCards=readSavedCardSet("reg_cards_v1");
- invitedCards=readSavedCardSet("inv_cards_v1");
- invitedCards.forEach(id=>registeredCards.add(id));
- remaining=[...allNumbers];
- called=[];
- countedThisRound=false;
- pausedMidRound=false;
- roundClosed=false;
- clearRoundWinnerState();
- $("roundEndPanel").classList.remove("open");
- updateUI(null);
- updateRegisteredUI();
- updateCreditUI();
- renderGameHistory();
- updateHistoryVisibilityUI();
- updateFinance();
+ writeValue(STORAGE_KEY_REG_CARDS,JSON.stringify([...registeredCards]));
+ writeValue(STORAGE_KEY_INV_CARDS,JSON.stringify([...invitedCards]));
 }
 
 function formatBirr(val){
@@ -917,9 +691,9 @@ function mulberry32(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0
 function pick5(start,end,rng){const pool=[];for(let i=start;i<=end;i++)pool.push(i);for(let i=pool.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}return pool.slice(0,5);}
 function getCardGrid(cardId){const rng=mulberry32(cardId*9973+1337);const cols=[pick5(1,15,rng),pick5(16,30,rng),pick5(31,45,rng),pick5(46,60,rng),pick5(61,75,rng)];cols[2][2]="FREE";return cols;}
 
-function evaluateCardWins(cardId){
+function evaluateCardWinsWithCalledList(cardId,calledList){
  const cols=getCardGrid(cardId);
- const calledSet=new Set(called);
+ const calledSet=new Set(calledList);
  const hit=Array.from({length:5},(_,r)=>Array.from({length:5},(_,c)=>cols[c][r]==="FREE"||calledSet.has(cols[c][r])));
  const wins=[];
  for(let r=0;r<5;r++)if(hit[r].every(Boolean))wins.push("መስመር "+(r+1));
@@ -929,162 +703,118 @@ function evaluateCardWins(cardId){
  return {cols,hit,wins};
 }
 
-const allNumbers=Array.from({length:75},(_,i)=>i+1);
-let remaining=[...allNumbers],called=[],timer=null,currentAudio=null,autoRunning=false,drawInProgress=false;
-let registeredCards=new Set(),invitedCards=new Set();
-let lastSearchedCardId=null,lastAnnouncedWinKey="",roundWinnerCardId=null;
-let historyFilterMode="today",keypadBuffer="",audioCtx=null,lastAudioPlayTime=0;
+function evaluateCardWins(cardId){return evaluateCardWinsWithCalledList(cardId,called);}
 
-let creditBalance=0,playedGames=0,spentBirr=0,gamesUsedInSeries=0;
-let gameHistory=[],creditDisplayVisible=true,historyDisplayVisible=true;
-let countedThisRound=false,pausedMidRound=false,roundClosed=false;
-let appLoggedIn=false,adminUnlocked=false,adminPanelVisible=false;
-let titleTapCount=0,titleTapTimer=null;
+function getFirstWinCallIndex(cardId){
+ for(let i=1;i<=called.length;i++){
+  const res=evaluateCardWinsWithCalledList(cardId,called.slice(0,i));
+  if(res.wins.length>0)return i;
+ }
+ return 0;
+}
+
+const allNumbers=Array.from({length:75},(_,i)=>i+1);
+let remaining=[...allNumbers],called=[],timer=null,currentAudio=null,autoRunning=false,drawInProgress=false,shufflingInProgress=false;
+let registeredCards=readSavedCardSet(STORAGE_KEY_REG_CARDS);
+let invitedCards=readSavedCardSet(STORAGE_KEY_INV_CARDS);
+invitedCards.forEach(id=>registeredCards.add(id));
+let lastSearchedCardId=null;
+let lastAnnouncedWinKey="";
+let roundWinnerCardId=null;
+let historyFilterMode="today";
+let keypadBuffer="";
+let audioCtx=null;
+let lastAudioPlayTime=0;
+let lastSpeechTime=0;
+let lastSpeechText="";
+
+let creditBalance=Math.max(0,readStoredNum(STORAGE_KEY_CREDITS,0));
+let playedGames=Math.max(0,Math.floor(readStoredNum(STORAGE_KEY_PLAYED,0)));
+let spentBirr=Math.max(0,readStoredNum(STORAGE_KEY_SPENT,0));
+let gamesUsedInSeries=Math.max(0,Math.floor(readStoredNum(STORAGE_KEY_SERIES_USED,0)));
+let gameHistory=readGameHistory();
+let creditDisplayVisible=readValue(STORAGE_KEY_SHOW_CREDIT,"1")!=="0";
+let historyDisplayVisible=readValue(STORAGE_KEY_SHOW_HISTORY,"1")!=="0";
+let desktopModeEnabled=readValue(STORAGE_KEY_DESKTOP_MODE,"0")==="1";
+let countedThisRound=false;
+let pausedMidRound=false;
+let roundClosed=false;
+let appLoggedIn=false;
+let adminUnlocked=false;
+let adminPanelVisible=false;
+let titleTapCount=0;
+let titleTapTimer=null;
 
 const $=id=>document.getElementById(id);
 
-function isSupabaseConfigured(){
- return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && !SUPABASE_URL.includes("YOUR_PROJECT_REF") && !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE_ANON_KEY"));
+function applyViewportForMode(){
+ const meta=document.querySelector('meta[name="viewport"]');
+ if(!meta)return;
+ meta.setAttribute(
+  "content",
+  desktopModeEnabled
+   ?"width=1280, initial-scale=0.65, minimum-scale=0.25, maximum-scale=3.0, user-scalable=yes"
+   :"width=device-width, initial-scale=1.0"
+ );
 }
 
-function setCloudStatus(msg,isErr=false){
- const el=$("cloudSyncStatus");
- if(!el)return;
- el.style.color=isErr?"#fca5a5":"#86efac";
- el.textContent=msg;
-}
-
-function parseSupabaseErrorMessage(status,rawText){
- let detail="";
- try{
-  const parsed=JSON.parse(rawText);
-  detail=[parsed?.message,parsed?.details,parsed?.hint].filter(Boolean).join(" — ");
- }catch(_e){
-  detail=String(rawText||"").trim();
- }
- if(status===400){
-  return `⚠️ Cloud sync failed (400): ${detail||"የሰርቨር ጠረጴዛ (shop_credits) ዓምድ ወይም UNIQUE ቁልፍ ያረጋግጡ"}`;
- }
- if(status===401||status===403){
-  return `⚠️ ፈቃድ/ቁልፍ ስህተት (${status}): ${detail||"Key ወይም RLS Policy ያረጋግጡ"}`;
- }
- if(status===404){
-  return `⚠️ 'shop_credits' table አልተገኘም (404): ${detail||"ጠረጴዛውን በ Supabase ይፍጠሩ"}`;
- }
- return `⚠️ Cloud sync failed (${status})${detail?": "+detail:""}`;
-}
-
-async function syncBalanceToSupabase(){
- if(!isSupabaseConfigured())return false;
- const shop_id=getShopId(),user_id=getUserId(),shop_user_key=getShopUserKey();
- writeValue(STORAGE_KEY_SHOP_ID,shop_id);
- writeValue(STORAGE_KEY_USER_ID,user_id);
- const payload={
-  shop_user_key,
-  shop_id,
-  user_id,
-  balance:Number(creditBalance.toFixed(2)),
-  played_games:Math.floor(playedGames),
-  spent_birr:Number(spentBirr.toFixed(2)),
-  updated_at:new Date().toISOString()
- };
- try{
-  const res=await fetch(`${SUPABASE_URL}/rest/v1/shop_credits?on_conflict=shop_user_key`,{
-   method:"POST",
-   headers:{
-    "Content-Type":"application/json",
-    "apikey":SUPABASE_ANON_KEY,
-    "Authorization":`Bearer ${SUPABASE_ANON_KEY}`,
-    "Prefer":"resolution=merge-duplicates,return=minimal"
-   },
-   body:JSON.stringify(payload)
-  });
-  if(!res.ok){
-   const errText=await res.text().catch(()=>"");
-   setCloudStatus(parseSupabaseErrorMessage(res.status,errText),true);
-   return false;
-  }
-  setCloudStatus(`✅ ወደ ደመና ተልኳል (${shop_id} / ${user_id}: ${formatBirr(creditBalance)})`);
-  return true;
- }catch(_e){
-  setCloudStatus("⚠️ የደመና ግንኙነት አልተሳካም (ኢንተርኔት/Hotspot ያረጋግጡ)",true);
-  return false;
+function updateDesktopModeUI(){
+ document.body.classList.toggle("desktop-mode",desktopModeEnabled);
+ applyViewportForMode();
+ const btn=$("desktopModeBtn");
+ if(btn){
+  btn.classList.toggle("active",desktopModeEnabled);
+  btn.setAttribute("aria-pressed",desktopModeEnabled?"true":"false");
+  btn.title=desktopModeEnabled?"የዴስክቶፕ ሞድ በርቷል — ለመመለስ ይንኩ":"ለTV Cast / ዴስክቶፕ እይታ ቀይር";
  }
 }
 
-async function pullBalanceFromSupabase(){
- if(!isSupabaseConfigured()){
-  setCloudStatus("ℹ️ SUPABASE_URL / KEY ገና አልተሞላም",true);
-  return;
- }
- const shop_id=getShopId(),user_id=getUserId(),shop_user_key=getShopUserKey();
- writeValue(STORAGE_KEY_SHOP_ID,shop_id);
- writeValue(STORAGE_KEY_USER_ID,user_id);
- setCloudStatus("⏳ እየተመጣ ነው...");
- try{
-  const url=`${SUPABASE_URL}/rest/v1/shop_credits?shop_user_key=eq.${encodeURIComponent(shop_user_key)}&select=*`;
-  const res=await fetch(url,{
-   headers:{
-    "apikey":SUPABASE_ANON_KEY,
-    "Authorization":`Bearer ${SUPABASE_ANON_KEY}`
-   }
-  });
-  if(!res.ok){
-   const errText=await res.text().catch(()=>"");
-   setCloudStatus(parseSupabaseErrorMessage(res.status,errText),true);
-   return;
-  }
-  const rows=await res.json();
-  if(!Array.isArray(rows)||!rows.length){
-   setCloudStatus(`ℹ️ '${shop_id} / ${user_id}' በደመና ላይ አልተገኘም — ክሬዲት ሞልተው 'ወደ ደመና ላክ' ይጫኑ`,true);
-   return;
-  }
-  const row=rows[0];
-  creditBalance=Math.max(0,Number(row.balance||0));
-  if(typeof row.played_games==="number")playedGames=Math.max(0,Math.floor(row.played_games));
-  if(typeof row.spent_birr==="number")spentBirr=Math.max(0,Number(row.spent_birr));
-  saveCreditState();
-  updateCreditUI();
-  setCloudStatus(`✅ ከደመና ተመልሷል (${shop_id} / ${user_id}: ${formatBirr(creditBalance)})`);
- }catch(_e){
-  setCloudStatus("⚠️ ከደመና ማምጣት አልተቻለም (ኢንተርኔት/Hotspot ያረጋግጡ)",true);
- }
+function toggleDesktopMode(){
+ desktopModeEnabled=!desktopModeEnabled;
+ writeValue(STORAGE_KEY_DESKTOP_MODE,desktopModeEnabled?"1":"0");
+ updateDesktopModeUI();
+ $("audioStatus").textContent=desktopModeEnabled
+  ?"🖥️ የዴስክቶፕ ሞድ በርቷል (ለTV Cast ዝግጁ)"
+  :"📱 ወደ መደበኛ የስክሪን ሞድ ተመልሷል";
 }
 
-function clearRoundWinnerState(){
- roundWinnerCardId=null;
- lastSearchedCardId=null;
- lastAnnouncedWinKey="";
+function fisherYatesShuffle(arr){
+ for(let i=arr.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [arr[i],arr[j]]=[arr[j],arr[i]];
+ }
+ return arr;
 }
+fisherYatesShuffle(remaining);
 
-function getLockedOrFirstRoundWinner(){
+function clearRoundWinnerState(){roundWinnerCardId=null;lastSearchedCardId=null;lastAnnouncedWinKey="";}
+function clearScheduledTimer(){if(timer){clearTimeout(timer);timer=null;}}
+
+function getCurrentRoundWinner(){
  if(called.length===0)return null;
+ const latestIdx=called.length;
  if(roundWinnerCardId!==null && registeredCards.has(roundWinnerCardId)){
-  const res=evaluateCardWins(roundWinnerCardId);
-  if(res.wins.length){
-   return {id:roundWinnerCardId,wins:res.wins,invited:invitedCards.has(roundWinnerCardId)};
+  const firstWinIdx=getFirstWinCallIndex(roundWinnerCardId);
+  if(firstWinIdx===latestIdx){
+   const res=evaluateCardWins(roundWinnerCardId);
+   if(res.wins.length)return {id:roundWinnerCardId,wins:res.wins,invited:invitedCards.has(roundWinnerCardId)};
+  }else if(firstWinIdx>0 && firstWinIdx<latestIdx){
+   roundWinnerCardId=null;
   }
  }
  const sortedIds=[...registeredCards].sort((a,b)=>a-b);
  for(const id of sortedIds){
-  const {wins}=evaluateCardWins(id);
-  if(wins.length){
-   roundWinnerCardId=id;
-   return {id,wins,invited:invitedCards.has(id)};
+  if(getFirstWinCallIndex(id)===latestIdx){
+   const {wins}=evaluateCardWins(id);
+   if(wins.length){roundWinnerCardId=id;return {id,wins,invited:invitedCards.has(id)};}
   }
  }
  return null;
 }
 
 function canRegisterInCurrentRound(){
- if(roundClosed){
-  setRegFeedback("⛔ ዙሩ ተዘግቷል! ካርድ ለመመዝገብ አዲስ ዙር ይጀምሩ።",true);
-  return false;
- }
- if(called.length>0){
-  setRegFeedback("⛔ ቁጥር መጠራት ከጀመረ በኋላ በዙር መሃል ካርድ መመዝገብ አይቻልም!",true);
-  return false;
- }
+ if(roundClosed){setRegFeedback("⛔ ዙሩ ተዘግቷል! ካርድ ለመመዝገብ አዲስ ዙር ይጀምሩ።",true);return false;}
+ if(called.length>0){setRegFeedback("⛔ ቁጥር መጠራት ከጀመረ በኋላ በዙር መሃል ካርድ መመዝገብ አይቻልም!",true);return false;}
  return true;
 }
 
@@ -1095,51 +825,30 @@ function syncEntryPinDots(){
  dotsEl.textContent=val.length?"●".repeat(Math.min(val.length,8)):"••••";
 }
 
-function openSessionGate(keepCurrentSession=true){
- stopAuto();stopCurrentAudio();setAdminPanelVisible(false);
- appLoggedIn=false;
- renderAccountSelectors();
- if(keepCurrentSession){
-  if($("entryShopIdInput"))$("entryShopIdInput").value=getShopId();
-  if($("entryUserIdInput"))$("entryUserIdInput").value=getUserId();
- }
- $("loginGate").classList.remove("hidden");
- $("appShell").classList.add("locked");
- if($("entryPinInput")){
-  $("entryPinInput").value="";syncEntryPinDots();
-  setTimeout(()=>$("entryPinInput").focus(),50);
+function setAppLoggedIn(loggedIn){
+ appLoggedIn=Boolean(loggedIn);
+ const gate=$("loginGate"),shell=$("appShell");
+ if(appLoggedIn){
+  gate.classList.add("hidden");shell.classList.remove("locked");
+  if($("entryPinInput"))$("entryPinInput").value="";
+  if($("entryLoginError"))$("entryLoginError").textContent="";
+  syncEntryPinDots();
+ }else{
+  stopAuto();stopCurrentAudio();setAdminPanelVisible(false);
+  titleTapCount=0;
+  if(titleTapTimer){clearTimeout(titleTapTimer);titleTapTimer=null;}
+  gate.classList.remove("hidden");shell.classList.add("locked");
+  if($("entryPinInput")){$("entryPinInput").value="";syncEntryPinDots();setTimeout(()=>$("entryPinInput").focus(),50);}
  }
 }
 
 function submitEntryLogin(){
- const shopVal=normalizeIdentityPart($("entryShopIdInput")?$("entryShopIdInput").value:"","");
- const userVal=normalizeIdentityPart($("entryUserIdInput")?$("entryUserIdInput").value:"","");
  const entered=($("entryPinInput")?$("entryPinInput").value:"").trim();
-
- if(!shopVal||!userVal){
-  if($("entryLoginError"))$("entryLoginError").textContent="❌ እባክዎ Shop ID እና User ID ያስገቡ።";
-  return;
- }
-
- const createdList=readCreatedAccounts();
- if(createdList.length>0 && !isAccountCreated(shopVal,userVal)){
-  if($("entryLoginError"))$("entryLoginError").textContent="❌ ይህ Shop ID / User ID በአድሚን አልተፈጠረም። እባክዎ ከተፈጠሩት ይምረጡ ወይም በአድሚን ይፍጠሩ።";
-  return;
- }
-
- if(entered!==getFixedPin()){
-  if($("entryLoginError"))$("entryLoginError").textContent="❌ የተሳሳተ የመግቢያ ፒን ነው። ቋሚ ፒን፡ 1234";
+ if(entered===getUserPin())setAppLoggedIn(true);
+ else{
+  if($("entryLoginError"))$("entryLoginError").textContent="❌ የተሳሳተ የመግቢያ ፒን ነው። እንደገና ይሞክሩ።";
   if($("entryPinInput")){$("entryPinInput").value="";syncEntryPinDots();$("entryPinInput").focus();}
-  return;
  }
-
- selectAndActivateAccount(shopVal,userVal);
- appLoggedIn=true;
- $("loginGate").classList.add("hidden");
- $("appShell").classList.remove("locked");
- if($("entryPinInput"))$("entryPinInput").value="";
- if($("entryLoginError"))$("entryLoginError").textContent="";
- syncEntryPinDots();
 }
 
 function isValidSearchCardId(){
@@ -1149,20 +858,8 @@ function isValidSearchCardId(){
  return Number.isInteger(num)&&num>=1&&num<=400;
 }
 
-function allowUnregisteredSearch(){
- return Boolean($("checkUnregisteredToggle") && $("checkUnregisteredToggle").checked);
-}
-
-function syncSearchButtonState(){
- if($("searchCardBtn"))$("searchCardBtn").disabled=!isValidSearchCardId();
-}
-
-function setRegFeedback(msg,isWarn=false){
- const el=$("regFeedbackMsg");
- if(!el)return;
- el.style.color=isWarn?"#fde68a":"#86efac";
- el.textContent=msg;
-}
+function syncSearchButtonState(){if($("searchCardBtn"))$("searchCardBtn").disabled=!isValidSearchCardId();}
+function setRegFeedback(msg,isWarn=false){const el=$("regFeedbackMsg");if(!el)return;el.style.color=isWarn?"#fde68a":"#86efac";el.textContent=msg;}
 
 function getBetAmountValue(){
  const raw=($("betAmountInput")?$("betAmountInput").value:"").trim();
@@ -1174,21 +871,17 @@ function getBetAmountValue(){
 function hasValidBetAmount(){return getBetAmountValue()>0;}
 function hasRegisteredCards(){return registeredCards.size>0;}
 function canStartRound(){return hasValidBetAmount() && hasRegisteredCards();}
-function canResumeRound(){return !roundClosed && !autoRunning && !drawInProgress && called.length>0 && remaining.length>0 && canStartRound();}
+function canResumeRound(){return !roundClosed && !autoRunning && !drawInProgress && !shufflingInProgress && called.length>0 && remaining.length>0 && canStartRound();}
 
 function syncStartButtonsState(){
- const resumeBtn=$("resumeBtn"),closeBtn=$("closeRoundBtn"),canRes=canResumeRound();
+ const resumeBtn=$("resumeBtn"),closeBtn=$("closeRoundBtn"),shuffleBtn=$("shuffleBtn"),canRes=canResumeRound();
  if(resumeBtn){resumeBtn.style.display=canRes?"inline-block":"none";resumeBtn.disabled=!canRes;}
- if(closeBtn){closeBtn.disabled=roundClosed || called.length===0;}
-
- if(roundClosed){
-  $("startBtn").disabled=true;$("pauseBtn").disabled=true;$("drawOneBtn").disabled=true;return;
- }
- if(autoRunning){
-  $("startBtn").disabled=true;$("pauseBtn").disabled=false;$("drawOneBtn").disabled=true;return;
- }
+ if(closeBtn){closeBtn.disabled=roundClosed || called.length===0 || shufflingInProgress;}
+ if(shuffleBtn){shuffleBtn.disabled=roundClosed || autoRunning || drawInProgress || shufflingInProgress || remaining.length<2;}
+ if(roundClosed){$("startBtn").disabled=true;$("pauseBtn").disabled=true;$("drawOneBtn").disabled=true;return;}
+ if(autoRunning){$("startBtn").disabled=true;$("pauseBtn").disabled=false;$("drawOneBtn").disabled=true;return;}
  $("pauseBtn").disabled=true;
- const noGo=drawInProgress||!canStartRound();
+ const noGo=drawInProgress||shufflingInProgress||!canStartRound();
  $("startBtn").disabled=noGo;$("drawOneBtn").disabled=noGo;
 }
 
@@ -1227,18 +920,11 @@ function getCurrentDerashAmount(){
  return perGameBet*getPayingPlayersCount()*0.80;
 }
 
-function getCurrentRoundWinnersList(){
- const w=getLockedOrFirstRoundWinner();
- return w?[w]:[];
-}
+function getCurrentRoundWinnersList(){const w=getCurrentRoundWinner();return w?[w]:[];}
 
 function updateSeriesUI(){
- const totalGames=getTotalGamesInSeries();
- const usedClamped=Math.min(gamesUsedInSeries,totalGames);
- const rem=Math.max(0,totalGames-usedClamped);
- if($("roundTrackerText")){
-  $("roundTrackerText").innerHTML=`የዙር ሁኔታ: <b>ዙር ${usedClamped} / ${totalGames}</b> (ቀሪ: <b>${rem}</b> ጨዋታ)`;
- }
+ const totalGames=getTotalGamesInSeries(),usedClamped=Math.min(gamesUsedInSeries,totalGames),rem=Math.max(0,totalGames-usedClamped);
+ if($("roundTrackerText"))$("roundTrackerText").innerHTML=`የዙር ሁኔታ: <b>ዙር ${usedClamped} / ${totalGames}</b> (ቀሪ: <b>${rem}</b> ጨዋታ)`;
  if($("roundCompleteBanner")){
   const seriesDone=!countedThisRound && called.length===0 && gamesUsedInSeries>=totalGames && playedGames>0;
   $("roundCompleteBanner").classList.toggle("show",seriesDone);
@@ -1265,6 +951,96 @@ async function ensureAudioContext(){
   if(audioCtx.state==="suspended")await audioCtx.resume();
   return audioCtx;
  }catch(_e){return null;}
+}
+
+function speakAmharicFallback(text){
+ try{
+  if(!("speechSynthesis" in window))return false;
+  const now=Date.now();
+  if(text===lastSpeechText && (now-lastSpeechTime)<2500)return true;
+  lastSpeechText=text;
+  lastSpeechTime=now;
+  window.speechSynthesis.cancel();
+  const utter=new SpeechSynthesisUtterance(text);
+  utter.lang="am-ET";utter.rate=1.0;
+  window.speechSynthesis.speak(utter);
+  lastAudioPlayTime=now;
+  return true;
+ }catch(_e){return false;}
+}
+
+async function playShuffleMixSound(){
+ const ctx=await ensureAudioContext();
+ if(!ctx){await new Promise(r=>setTimeout(r,850));return;}
+ try{
+  const now=ctx.currentTime;
+  const totalClicks=14;
+  for(let i=0;i<totalClicks;i++){
+   const t=now+i*0.06+(Math.random()*0.02);
+   const osc=ctx.createOscillator();
+   const gain=ctx.createGain();
+   osc.type="triangle";
+   const startFreq=320+Math.random()*650;
+   osc.frequency.setValueAtTime(startFreq,t);
+   osc.frequency.exponentialRampToValueAtTime(140+Math.random()*120,t+0.045);
+   gain.gain.setValueAtTime(0.001,t);
+   gain.gain.linearRampToValueAtTime(0.11,t+0.008);
+   gain.gain.exponentialRampToValueAtTime(0.001,t+0.05);
+   osc.connect(gain);
+   gain.connect(ctx.destination);
+   osc.start(t);
+   osc.stop(t+0.055);
+  }
+  lastAudioPlayTime=Date.now();
+  await new Promise(r=>setTimeout(r,900));
+ }catch(_e){
+  await new Promise(r=>setTimeout(r,600));
+ }
+}
+
+async function playShuffleDoneOnce(){
+ const candidates=buildAudioCandidates("shuffle.mp3");
+ for(const srcPath of candidates){
+  if(srcPath.startsWith("blob:") || await checkAudioCandidateExists(srcPath)){
+   const displayName=srcPath.startsWith("blob:")?"የተመረጠ ፋይል (shuffle.mp3)":srcPath;
+   $("audioStatus").textContent="የሚጫወተው: "+displayName;
+   const res=await trySingleAudioPath(srcPath);
+   if(res.ok){
+    $("audioStatus").textContent="✅ ተፈውሷል";
+    return true;
+   }
+   break;
+  }
+ }
+ $("audioStatus").textContent="🔊 ተፈውሷል";
+ speakAmharicFallback("ተፈውሷል");
+ return true;
+}
+
+async function shuffleRemainingBalls(){
+ if(!appLoggedIn || roundClosed || autoRunning || drawInProgress || shufflingInProgress)return;
+ if(remaining.length<2){
+  $("audioStatus").textContent="⚠️ ለመፈወዝ ቢያንስ 2 ቀሪ ቁጥሮች ያስፈልጋሉ።";
+  return;
+ }
+ shufflingInProgress=true;
+ syncStartButtonsState();
+ stopCurrentAudio();
+ const currentBox=$("currentBox");
+ if(currentBox){currentBox.classList.remove("shaking");void currentBox.offsetWidth;currentBox.classList.add("shaking");}
+ $("currentAmharic").textContent="🔀 ቁጥሮች እየተፈወዙ ነው...";
+ $("audioStatus").textContent="🎲 የቢንጎ ድብልቅ ድምፅ እየተጫወተ ነው...";
+
+ try{
+  fisherYatesShuffle(remaining);
+  await playShuffleMixSound();
+  if(currentBox)currentBox.classList.remove("shaking");
+  $("currentAmharic").textContent="ተፈውሷል";
+  await playShuffleDoneOnce();
+ }finally{
+  shufflingInProgress=false;
+  syncStartButtonsState();
+ }
 }
 
 async function playTestTone(){
@@ -1342,15 +1118,15 @@ function showNonBlockingAlert(msg){
 }
 
 function saveCreditState(){
- writeStoredNum(scopedKey("birr_credits_v3"),creditBalance);
- writeStoredNum(scopedKey("played_games_v3"),playedGames);
- writeStoredNum(scopedKey("spent_birr_v3"),spentBirr);
- writeStoredNum(scopedKey("series_used_v1"),gamesUsedInSeries);
+ writeStoredNum(STORAGE_KEY_CREDITS,creditBalance);
+ writeStoredNum(STORAGE_KEY_PLAYED,playedGames);
+ writeStoredNum(STORAGE_KEY_SPENT,spentBirr);
+ writeStoredNum(STORAGE_KEY_SERIES_USED,gamesUsedInSeries);
 }
 
 function toggleCreditDisplay(){
  creditDisplayVisible=!creditDisplayVisible;
- writeValue(scopedKey("show_credit_v3"),creditDisplayVisible?"1":"0");
+ writeValue(STORAGE_KEY_SHOW_CREDIT,creditDisplayVisible?"1":"0");
  updateCreditUI();
 }
 
@@ -1361,7 +1137,7 @@ function updateHistoryVisibilityUI(){
 
 function toggleHistoryDisplay(){
  historyDisplayVisible=!historyDisplayVisible;
- writeValue(scopedKey("show_history_v3"),historyDisplayVisible?"1":"0");
+ writeValue(STORAGE_KEY_SHOW_HISTORY,historyDisplayVisible?"1":"0");
  updateHistoryVisibilityUI();
 }
 
@@ -1369,7 +1145,7 @@ function setAdminPanelVisible(visible){
  adminPanelVisible=Boolean(visible);
  $("adminCreditBox").style.display=adminPanelVisible?"block":"none";
  if(!adminPanelVisible)lockAdmin();
- else {renderAccountSelectors();$("adminCreditBox").scrollIntoView({behavior:"smooth",block:"nearest"});}
+ else $("adminCreditBox").scrollIntoView({behavior:"smooth",block:"nearest"});
  updateStatus();
 }
 
@@ -1451,7 +1227,7 @@ function buildTelegramReportText(){
  const totalDerash=filtered.reduce((s,x)=>s+Number(x.derash||0),0);
  const totalDeducted=filtered.reduce((s,x)=>s+Number(x.deducted||0),0);
  const lines=[
-  `🎱 ፕሮ ቢንጎ — የጨዋታ እና የገንዘብ ሂስትሪ (${getShopId()} / ${getUserId()} • ${periodLabel})`,
+  `🎱 ፕሮ ቢንጎ — የጨዋታ እና የገንዘብ ሂስትሪ (${periodLabel})`,
   `ዙሮች: ${filtered.length} | ገቢ: ${formatBirr(totalPool)} | ደራሽ: ${formatBirr(totalDerash)} | የተቀነሰ: ${formatBirr(totalDeducted)}`
  ];
  filtered.slice(0,15).forEach(item=>{
@@ -1463,9 +1239,7 @@ function buildTelegramReportText(){
 
 function sendTg(phoneIntl){
  const text=buildTelegramReportText();
- if(navigator.clipboard && navigator.clipboard.writeText){
-  navigator.clipboard.writeText(text).catch(()=>{});
- }
+ if(navigator.clipboard && navigator.clipboard.writeText)navigator.clipboard.writeText(text).catch(()=>{});
  if($("tgCopyStatus")){
   $("tgCopyStatus").style.color="#86efac";
   $("tgCopyStatus").textContent="✅ ሪፖርቱ ተቀድቷል — ቴሌግራም ሲከፈት Paste አድርገው ይላኩ።";
@@ -1507,45 +1281,25 @@ function consumeCreditForRoundIfNeeded(){
  spentBirr=Number((spentBirr+deduct).toFixed(2));
  playedGames+=1;gamesUsedInSeries+=1;countedThisRound=true;
  saveCreditState();recordGameHistory(deduct);updateCreditUI();updateSeriesUI();
- syncBalanceToSupabase();
  return true;
 }
 
-function buildBoard(){
- const board=$("board");board.innerHTML="";
- [["B",1,15],["I",16,30],["N",31,45],["G",46,60],["O",61,75]].forEach(([letter])=>{
-  const col=document.createElement("div");col.className="col col-"+letter;
-  const heading=document.createElement("div");heading.className="col-header";
-  heading.innerHTML=`<span>${letter}</span><span class="col-count" id="col-count-${letter}">0</span>`;
-  col.appendChild(heading);
-  const list=document.createElement("div");
-  list.className="called-col-list";list.id="called-list-"+letter;
-  list.innerHTML='<div class="empty-col-note">የተጠራ ቁጥር የለም</div>';
-  col.appendChild(list);board.appendChild(col);
- });
-}
-
-function renderCalledOnlyBoard(latest=null){
- const groups={B:[],I:[],N:[],G:[],O:[]};
- called.forEach(n=>groups[getLetter(n)].push(n));
- ["B","I","N","G","O"].forEach(letter=>{
-  const listEl=$("called-list-"+letter),countEl=$("col-count-"+letter),nums=groups[letter];
-  if(countEl)countEl.textContent=String(nums.length);
-  if(!listEl)return;
-  if(!nums.length){listEl.innerHTML='<div class="empty-col-note">የተጠራ ቁጥር የለም</div>';return;}
-  listEl.innerHTML=nums.map(n=>`<div class="called-badge${n===latest?" latest":""}">${n}</div>`).join("");
- });
-}
-
-function renderRecentStrip(){
- const strip=$("recentStrip");
- if(!strip)return;
+function renderCalledSequence(latest=null){
+ const strip=$("calledSequenceStrip");
+ const summary=$("allCalledSequenceText");
  if(!called.length){
-  strip.innerHTML='<span class="muted" style="font-size:.78rem">የቅርብ ጊዜ የተጠሩ:</span><span class="muted" style="font-size:.78rem">ምንም አልተጠራም</span>';
+  if(strip)strip.innerHTML='<span class="muted">የተጠራ ቁጥር የለም</span>';
+  if(summary)summary.textContent="ምንም አልተጠራም";
   return;
  }
- const chips=called.slice(-6).reverse().map((n,idx)=>`<span class="recent-chip${idx===0?" top-recent":""}">${makeCode(n)}</span>`).join("");
- strip.innerHTML=`<span class="muted" style="font-size:.78rem">የቅርብ ጊዜ የተጠሩ:</span>${chips}`;
+ if(summary)summary.textContent=`ጠቅላላ: ${called.length} / 75`;
+ if(strip){
+  strip.innerHTML=called.map((n,idx)=>{
+   const isLatest=(n===latest && idx===called.length-1);
+   return `<span class="seq-chip${isLatest?" latest":""}">${makeCode(n)}</span>`;
+  }).join("");
+  strip.scrollLeft=strip.scrollWidth;
+ }
 }
 
 function updateStatus(){
@@ -1557,7 +1311,7 @@ function updateStatus(){
 }
 
 function updateUI(latest=null){
- renderCalledOnlyBoard(latest);renderRecentStrip();
+ renderCalledSequence(latest);
  if(latest!==null){$("currentCode").textContent=makeCode(latest);$("currentAmharic").textContent=makeAmharicCall(latest);}
  else{$("currentCode").textContent="--";$("currentAmharic").textContent="ለመጀመር ይጫኑ";}
  updateStatus();
@@ -1569,6 +1323,7 @@ function stopCurrentAudio(){
   try{currentAudio.onended=null;currentAudio.onerror=null;currentAudio.pause();currentAudio.currentTime=0;}catch(_e){}
   currentAudio=null;
  }
+ try{if("speechSynthesis" in window)window.speechSynthesis.cancel();}catch(_e){}
 }
 
 function findUploadedAudioUrl(baseName){
@@ -1602,14 +1357,25 @@ function buildAudioCandidates(baseName){
 
 function trySingleAudioPath(srcPath){
  return new Promise(resolve=>{
-  stopCurrentAudio();
-  const audio=new Audio();currentAudio=audio;
+  if(currentAudio){
+   try{currentAudio.onended=null;currentAudio.onerror=null;currentAudio.pause();currentAudio.currentTime=0;}catch(_e){}
+  }
+  const audio=new Audio();
+  currentAudio=audio;
   let settled=false;
-  const finish=result=>{if(!settled){settled=true;clearTimeout(safetyTimer);if(currentAudio===audio)currentAudio=null;resolve(result);}};
+  const finish=result=>{
+   if(!settled){
+    settled=true;
+    clearTimeout(safetyTimer);
+    if(currentAudio===audio)currentAudio=null;
+    resolve(result);
+   }
+  };
   const safetyTimer=setTimeout(()=>finish({ok:false,path:srcPath,reason:"timeout"}),6000);
   audio.addEventListener("ended",()=>{lastAudioPlayTime=Date.now();finish({ok:true,path:srcPath});},{once:true});
   audio.addEventListener("error",()=>finish({ok:false,path:srcPath,reason:"error"}),{once:true});
-  audio.preload="auto";audio.src=srcPath;
+  audio.preload="auto";
+  audio.src=srcPath;
   const p=audio.play();
   if(p && typeof p.then==="function"){
    p.then(()=>{lastAudioPlayTime=Date.now();}).catch(err=>finish({ok:false,path:srcPath,reason:(err&&err.name)||"play_blocked"}));
@@ -1617,8 +1383,9 @@ function trySingleAudioPath(srcPath){
  });
 }
 
-async function playAudioFile(filename,labelText){
- stopCurrentAudio();await wakeUpSpeakerIfNeeded();
+async function playAudioFile(filename,labelText,fallbackSpeechText=""){
+ stopCurrentAudio();
+ await wakeUpSpeakerIfNeeded();
  const candidates=buildAudioCandidates(filename);
  let blocked=false;
  for(const srcPath of candidates){
@@ -1627,6 +1394,10 @@ async function playAudioFile(filename,labelText){
   const res=await trySingleAudioPath(srcPath);
   if(res.ok){$("audioStatus").textContent="ድምፁ ተጠናቋል ("+displayName+")";return true;}
   if(res.reason==="NotAllowedError"||res.reason==="play_blocked")blocked=true;
+ }
+ if(fallbackSpeechText && speakAmharicFallback(fallbackSpeechText)){
+  $("audioStatus").textContent="🔊 ድምፅ: "+fallbackSpeechText;
+  return true;
  }
  $("audioStatus").textContent=blocked
   ?"⚠️ ብራውዘሩ ድምፅ አግዷል — ስክሪኑን/ቁልፉን በመንካት እንደገና ይሞክሩ"
@@ -1649,7 +1420,7 @@ function checkAudioCandidateExists(srcPath){
 
 async function testRequiredAudioFiles(){
  const resEl=$("audioCheckResult");resEl.style.color="#94a3b8";resEl.textContent="እየተፈተሸ ነው...";
- const required=["game_started.mp3","game_ended.mp3","good_bingo.mp3","not_registered.mp3"],missing=[];
+ const required=["ready.mp3","game_started.mp3","game_ended.mp3","good_bingo.mp3","not_registered.mp3","too_late.mp3","not_won.mp3"],missing=[];
  for(const req of required){
   let ok=false;
   for(const p of buildAudioCandidates(req)){if(await checkAudioCandidateExists(p)){ok=true;break;}}
@@ -1664,69 +1435,69 @@ async function testRequiredAudioFiles(){
  }
 }
 
-const playCallAudio=n=>playAudioFile(String(n).padStart(2,"0")+".mp3",String(n).padStart(2,"0")+".mp3");
-const playGameStartedAudio=()=>playAudioFile("game_started.mp3","ጨዋታው ተጀምሯል (game_started.mp3)");
-const playGameEndedAudio=()=>playAudioFile("game_ended.mp3","ጨዋታው አልቋል (game_ended.mp3)");
-const playGoodBingoAudio=()=>playAudioFile("good_bingo.mp3","ጉድ ቢንጎ (good_bingo.mp3)");
-const playNotRegisteredAudio=()=>playAudioFile("not_registered.mp3","ይህ ካርቴላ አልተመዘገበም (not_registered.mp3)");
+const playCallAudio=n=>playAudioFile(String(n).padStart(2,"0")+".mp3",String(n).padStart(2,"0")+".mp3",makeAmharicCall(n));
+const playReadyAudio=()=>playAudioFile("ready.mp3","ሬዲ (ready.mp3)","ሬዲ");
+const playGameStartedAudio=()=>playAudioFile("game_started.mp3","ጨዋታው ተጀምሯል (game_started.mp3)","ጨዋታው ተጀምሯል");
+const playGameEndedAudio=()=>playAudioFile("game_ended.mp3","ጨዋታው አልቋል (game_ended.mp3)","ጨዋታው አልቋል");
+const playGoodBingoAudio=()=>playAudioFile("good_bingo.mp3","ጉድ ቢንጎ (good_bingo.mp3)","ጉድ ቢንጎ");
+const playNotRegisteredAudio=()=>playAudioFile("not_registered.mp3","ይህ ካርቴላ አልተመዘገበም (not_registered.mp3)","ይህ ካርቴላ አልተመዘገበም");
+const playTooLateAudio=()=>playAudioFile("too_late.mp3","ዘግይተህ አልፎሃል (too_late.mp3)","ዘግይተህ አልፎሃል");
+const playNotWonAudio=()=>playAudioFile("not_won.mp3","በዚህ ቁጥር አላሸነፈም (not_won.mp3)","በዚህ ቁጥር አላሸነፈም");
 
 function drawNextNumber(){
  if(!remaining.length || !ensureRoundPrerequisites())return null;
- if(!countedThisRound){
-  if(!consumeCreditForRoundIfNeeded()){finishAuto();return null;}
- }
+ if(!countedThisRound){if(!consumeCreditForRoundIfNeeded()){finishAuto();return null;}}
  pausedMidRound=false;
- const idx=Math.floor(Math.random()*remaining.length),num=remaining.splice(idx,1)[0];
- called.push(num);updateUI(num);return num;
+ const num=remaining.pop();
+ called.push(num);roundWinnerCardId=null;updateUI(num);return num;
 }
 
 async function drawManual(){
- if(!appLoggedIn||drawInProgress||autoRunning||!ensureRoundPrerequisites())return;
- await ensureAudioContext();
+ if(!appLoggedIn||drawInProgress||shufflingInProgress||autoRunning||!ensureRoundPrerequisites())return;
+ clearScheduledTimer();await ensureAudioContext();
  if(!remaining.length){await closeCurrentRound(true);return;}
  if(!countedThisRound && creditBalance<=0){showNonBlockingAlert("⛔ ክሬዲቱ አልቋል! እባክዎ አስተዳዳሪውን ያነጋግሩ።");return;}
- const isFirstCallOfRound=called.length===0||!countedThisRound;
  drawInProgress=true;syncStartButtonsState();
- if(isFirstCallOfRound){
-  await playGameStartedAudio();
-  if(countedThisRound && creditBalance<=0){drawInProgress=false;syncStartButtonsState();return;}
- }
- const n=drawNextNumber();
- if(n!==null)await playCallAudio(n);
- drawInProgress=false;syncStartButtonsState();
+ try{
+  const n=drawNextNumber();
+  if(n!==null)await playCallAudio(n);
+ }finally{drawInProgress=false;syncStartButtonsState();}
  if(remaining.length===0 && called.length>0)await closeCurrentRound(true);
 }
 
 async function autoStep(){
- if(!appLoggedIn||!autoRunning||drawInProgress||!ensureRoundPrerequisites())return;
+ clearScheduledTimer();
+ if(!appLoggedIn||!autoRunning||drawInProgress||shufflingInProgress||!ensureRoundPrerequisites()){drawInProgress=false;syncStartButtonsState();return;}
  const n=drawNextNumber();
  if(n===null){finishAuto();if(called.length>0 && !roundClosed)await closeCurrentRound(true);return;}
- drawInProgress=true;await playCallAudio(n);drawInProgress=false;
+ drawInProgress=true;syncStartButtonsState();
+ try{await playCallAudio(n);}finally{drawInProgress=false;syncStartButtonsState();}
  if(!autoRunning)return;
  if(remaining.length===0){finishAuto();await closeCurrentRound(true);return;}
  const seconds=Math.max(0,Math.min(30,Number($("intervalInput").value)||0));
- timer=setTimeout(autoStep,seconds*1000);
+ clearScheduledTimer();
+ timer=setTimeout(()=>{if(autoRunning && !drawInProgress)autoStep();},seconds*1000);
 }
 
 async function startAuto(isResuming=false){
- if(!appLoggedIn||autoRunning||!ensureRoundPrerequisites())return;
- await ensureAudioContext();
+ if(!appLoggedIn||autoRunning||drawInProgress||shufflingInProgress||!ensureRoundPrerequisites())return;
+ clearScheduledTimer();await ensureAudioContext();
  if(!remaining.length){await closeCurrentRound(true);return;}
  if(!countedThisRound && creditBalance<=0){showNonBlockingAlert("⛔ ክሬዲቱ አልቋል! እባክዎ አስተዳዳሪውን ያነጋግሩ።");return;}
- const shouldPlayStart=(!isResuming) && (called.length===0 || !countedThisRound);
  pausedMidRound=false;autoRunning=true;syncStartButtonsState();
- if(shouldPlayStart){
-  drawInProgress=true;await playGameStartedAudio();drawInProgress=false;
-  if(!autoRunning){syncStartButtonsState();return;}
- }
  $("audioStatus").textContent=isResuming?"⏯ ቀጥሏል — ቁጥር እየተጠራ ነው...":"▶ አውቶማቲክ ጨዋታ ተጀምሯል...";
  autoStep();
 }
 
-function resumeAuto(){if(canResumeRound())startAuto(true);}
-function finishAuto(){pausedMidRound=false;autoRunning=false;if(timer){clearTimeout(timer);timer=null;}updateStatus();syncStartButtonsState();}
+function resumeAuto(){if(drawInProgress)drawInProgress=false;if(canResumeRound())startAuto(true);}
+
+function finishAuto(){
+ pausedMidRound=false;autoRunning=false;drawInProgress=false;
+ clearScheduledTimer();updateStatus();syncStartButtonsState();
+}
+
 function stopAuto(){
- const wasRunning=autoRunning;autoRunning=false;if(timer){clearTimeout(timer);timer=null;}
+ const wasRunning=autoRunning;autoRunning=false;clearScheduledTimer();
  if(wasRunning && called.length>0 && remaining.length>0 && !roundClosed){
   pausedMidRound=true;
   $("audioStatus").textContent="⏸ ቆሟል — ለመቀጠል '⏯ ቀጥል' ወይም ዙሩን ለመዝጋት '🏁 ዙር ዝጋ' ይጫኑ";
@@ -1735,8 +1506,7 @@ function stopAuto(){
 }
 
 function renderRoundEndSummary(winners){
- const derash=getCurrentDerashAmount();
- const roundNo=playedGames>0?playedGames:1;
+ const derash=getCurrentDerashAmount(),roundNo=playedGames>0?playedGames:1;
  $("roundEndMetaText").textContent=`ዙር #${roundNo} • የተጠሩ ቁጥሮች: ${called.length} / 75 • ተመዝጋቢ ካርዶች: ${registeredCards.size}`;
  $("roundEndDerashTotal").textContent=formatBirr(derash);
  if(!winners.length){
@@ -1754,51 +1524,38 @@ async function closeCurrentRound(playEndSound=true){
  stopAuto();stopCurrentAudio();await ensureAudioContext();
  roundClosed=true;pausedMidRound=false;
  const winners=getCurrentRoundWinnersList();
- attachWinnersToLatestGameHistory(winners);
- renderRoundEndSummary(winners);
+ attachWinnersToLatestGameHistory(winners);renderRoundEndSummary(winners);
  const panel=$("roundEndPanel");panel.classList.add("open");panel.scrollIntoView({behavior:"smooth",block:"nearest"});
- const totalGames=getTotalGamesInSeries();
- const isSeriesFinished=gamesUsedInSeries>=totalGames;
+ const totalGames=getTotalGamesInSeries(),isSeriesFinished=gamesUsedInSeries>=totalGames;
  updateStatus();syncStartButtonsState();updateSeriesUI();
  if(!playEndSound)return;
- if(winners.length>0){
-  $("audioStatus").textContent=`🏆 የዚህ ዙር አሸናፊ: ካርድ #${winners[0].id}`;
-  await playGoodBingoAudio();
- }else if(isSeriesFinished){
-  $("audioStatus").textContent=`🏁 የተመረጡት ${totalGames} ጨዋታዎች ተጠናቀዋል — ጨዋታው አልቋል`;
-  await playGameEndedAudio();
- }else{
-  $("audioStatus").textContent=`✅ ዙር ${gamesUsedInSeries}/${totalGames} ተዘግቷል — ለቀጣይ ዙር ይቀጥሉ`;
- }
+ if(winners.length>0){$("audioStatus").textContent=`🏆 የዚህ ዙር አሸናፊ: ካርድ #${winners[0].id}`;await playGoodBingoAudio();}
+ else if(isSeriesFinished){$("audioStatus").textContent=`🏁 የተመረጡት ${totalGames} ጨዋታዎች ተጠናቀዋል — ጨዋታው አልቋል`;await playGameEndedAudio();}
+ else{$("audioStatus").textContent=`✅ ዙር ${gamesUsedInSeries}/${totalGames} ተዘግቷል — ለቀጣይ ዙር ይቀጥሉ`;}
 }
 
 function reopenCurrentRound(){
  if(!roundClosed)return;
  roundClosed=false;$("roundEndPanel").classList.remove("open");
- if(called.length>0 && remaining.length>0){
-  pausedMidRound=true;
-  $("audioStatus").textContent="↩ ወደ ዙሩ ተመልሰዋል — ለመቀጠል '⏯ ቀጥል' ይጫኑ";
- }
+ if(called.length>0 && remaining.length>0){pausedMidRound=true;$("audioStatus").textContent="↩ ወደ ዙሩ ተመልሰዋል — ለመቀጠል '⏯ ቀጥል' ይጫኑ";}
  updateStatus();syncStartButtonsState();
 }
 
 async function startNextRoundKeepingCards(){
  stopAuto();stopCurrentAudio();await ensureAudioContext();
- remaining=[...allNumbers];called=[];drawInProgress=false;
+ remaining=fisherYatesShuffle([...allNumbers]);called=[];drawInProgress=false;
  countedThisRound=false;pausedMidRound=false;roundClosed=false;
  clearRoundWinnerState();
- $("roundEndPanel").classList.remove("open");
- $("roundEndWinnersList").innerHTML="";
- $("searchCardInput").value="";
- syncSearchButtonState();
+ $("roundEndPanel").classList.remove("open");$("roundEndWinnersList").innerHTML="";
+ $("searchCardInput").value="";syncSearchButtonState();
  if(gamesUsedInSeries>=getTotalGamesInSeries()){gamesUsedInSeries=0;saveCreditState();}
  updateUI(null);updateSeriesUI();syncStartButtonsState();
  $("cardResultBox").innerHTML='<div class="muted">የቀድሞ ዙር ውጤት ተጸድቷል — ካርዶች እንደተመዘገቡ ቀጥለዋል።</div>';
+ await playGameStartedAudio();
  if(!hasValidBetAmount()){$("audioStatus").textContent="⛔ መደብ ብር (Amount) አልተጻፈም! ጨዋታ ለመጀመር ከ0 በላይ የብር መደብ ያስገቡ።";return;}
  if(!hasRegisteredCards()){$("audioStatus").textContent="⛔ የተመዘገበ ካርድ የለም! ጨዋታ ለመጀመር ቢያንስ 1 ካርድ ይመዝግቡ።";return;}
- if(creditBalance>0){
-  drawInProgress=true;syncStartButtonsState();await playGameStartedAudio();drawInProgress=false;syncStartButtonsState();
- }else{$("audioStatus").textContent="⛔ ክሬዲቱ አልቋል! ጨዋታ ለመጀመር ክሬዲት ይሙሉ።";}
+ if(creditBalance>0)$("audioStatus").textContent="✅ ጨዋታው ተጀምሯል — ቁጥር ለመጥራት '▶ አውቶማቲክ ጀምር' ወይም '🎲 አንድ ቁጥር ጥራ' ይጫኑ";
+ else $("audioStatus").textContent="⛔ ክሬዲቱ አልቋል! ጨዋታ ለመጀመር ክሬዲት ይሙሉ።";
 }
 
 async function startFreshGameClearingCards(){
@@ -1878,18 +1635,18 @@ function renderSearchedCard(cardId,playSound=true){
  const box=$("cardResultBox");
  if(!Number.isInteger(cardId)||cardId<1||cardId>400){box.innerHTML='<div class="muted">እባክዎ ከ1 እስከ 400 ያለ የካርድ ቁጥር ያስገቡ።</div>';return;}
  lastSearchedCardId=cardId;
- const registered=registeredCards.has(cardId),invited=invitedCards.has(cardId),inspectUnreg=allowUnregisteredSearch();
+ const registered=registeredCards.has(cardId),invited=invitedCards.has(cardId);
 
- if(!registered && !inspectUnreg){
+ if(!registered){
   box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><strong>ካርድ #${cardId}</strong><span class="reg-tag" style="border-color:#ef4444;color:#fca5a5">✕ አልተመዘገበም</span></div><div class="win-banner win-unreg">⛔ ይህ ካርቴላ አልተመዘገበም</div>`;
   if(playSound)playNotRegisteredAudio();
   return;
  }
 
  const {cols,hit,wins}=evaluateCardWins(cardId);
- let badgeHtml='<span class="reg-tag" style="border-color:#ef4444;color:#fca5a5">✕ አልተመዘገበም (ለፍተሻ)</span>';
- if(registered && invited)badgeHtml='<span class="reg-tag" style="border-color:#ec4899;color:#f9a8d4">🎁 ነፃ ግብዣ (ተመዝግቧል)</span>';
- else if(registered)badgeHtml='<span class="reg-tag" style="border-color:#22c55e;color:#86efac">✔ ተመዝግቧል</span>';
+ const badgeHtml=invited
+  ?'<span class="reg-tag" style="border-color:#ec4899;color:#f9a8d4">🎁 ነፃ ግብዣ (ተመዝግቧል)</span>'
+  :'<span class="reg-tag" style="border-color:#22c55e;color:#86efac">✔ ተመዝግቧል</span>';
 
  let out=`<div style="display:flex;justify-content:space-between;align-items:center"><strong>ካርድ #${cardId}</strong>${badgeHtml}</div>`;
  out+='<table class="bingo-table"><thead><tr><th>B</th><th>I</th><th>N</th><th>G</th><th>O</th></tr></thead><tbody>';
@@ -1903,32 +1660,84 @@ function renderSearchedCard(cardId,playSound=true){
  }
  out+="</tbody></table>";
 
- if(!registered){
-  out+='<div class="win-banner win-unreg">⛔ ይህ ካርቴላ አልተመዘገበም</div>';
+ const firstWinIdx=getFirstWinCallIndex(cardId);
+ const latestIdx=called.length;
+ const isExactCurrentCallWin=(wins.length>0 && firstWinIdx===latestIdx && latestIdx>0);
+ const isMissedEarlierWin=(wins.length>0 && firstWinIdx>0 && firstWinIdx<latestIdx);
+
+ if(isExactCurrentCallWin){
+  const existingWinner=getCurrentRoundWinner();
+  const isPrimaryWinner=(!existingWinner || existingWinner.id===cardId);
+  if(isPrimaryWinner){
+   out+=`<div class="win-banner win-yes">🏆 የአሁኑ አሸናፊ! ካርድ #${cardId} (${wins.join(", ")})</div>`;
+   if(!roundClosed)out+=`<div style="margin-top:8px"><button type="button" class="btn-close-round" id="inlineCloseFromCardBtn" style="width:100%">🏁 በካርድ #${cardId} ዙሩን ዝጋ</button></div>`;
+  }else{
+   out+=`<div class="win-banner win-no">ℹ️ በዚህ ቁጥር ቀድሞ የተመዘገበ አሸናፊ (#${existingWinner.id}) ተይዟል።</div>`;
+  }
   box.innerHTML=out;
-  if(playSound)playNotRegisteredAudio();
+  if($("inlineCloseFromCardBtn"))$("inlineCloseFromCardBtn").addEventListener("click",()=>closeCurrentRound(true));
+  const winKey=`${cardId}:${called.length}:${wins.join(",")}`;
+  if(isPrimaryWinner && playSound && winKey!==lastAnnouncedWinKey){lastAnnouncedWinKey=winKey;playGoodBingoAudio();}
+ }else if(isMissedEarlierWin){
+  const wonBallCode=makeCode(called[firstWinIdx-1]);
+  const missedCalls=latestIdx-firstWinIdx;
+  out+=`<div class="win-banner win-late">⏰ ዘግይተህ አልፎሃል! ካርድ #${cardId} በ <b>${wonBallCode}</b> ላይ ቢንጎ ሆኖ ነበር — ከዚያ ወዲህ <b>${missedCalls}</b> ቁጥር ተጠርቷል።</div>`;
+  box.innerHTML=out;
+  if(playSound)playTooLateAudio();
+ }else{
+  out+='<div class="win-banner win-no">ℹ️ ይህ ካርቴላ በአሁኑ ቁጥር አላሸነፈም</div>';
+  box.innerHTML=out;
+  if(playSound && latestIdx>0)playNotWonAudio();
+ }
+}
+
+function saveNewAdminPin(){
+ if(!adminUnlocked)return;
+ const nextPin=($("newAdminPinInput")?$("newAdminPinInput").value:"").trim();
+ if(!nextPin || nextPin.length<4){
+  $("adminPinChangeMsg").style.color="#fca5a5";
+  $("adminPinChangeMsg").textContent="❌ ቢያንስ 4 አሃዝ/ፊደል ያስገቡ።";
   return;
  }
+ writeValue(STORAGE_KEY_ADMIN_PIN,nextPin);
+ $("newAdminPinInput").value="";
+ $("adminPinChangeMsg").style.color="#86efac";
+ $("adminPinChangeMsg").textContent="✅ የአድሚን ፒን ተቀይሯል!";
+}
 
- const existingWinner=getLockedOrFirstRoundWinner();
- const isCurrentRoundWinner=(wins.length>0) && (!existingWinner || existingWinner.id===cardId);
+function resetAdminPinToDefault(){
+ if(!adminUnlocked)return;
+ writeValue(STORAGE_KEY_ADMIN_PIN,DEFAULT_PIN);
+ $("newAdminPinInput").value="";
+ $("adminPinChangeMsg").style.color="#86efac";
+ $("adminPinChangeMsg").textContent="✅ የአድሚን ፒን ወደ 1234 ተመልሷል።";
+}
 
- if(isCurrentRoundWinner){
-  out+=`<div class="win-banner win-yes">🏆 የዚህ ዙር አሸናፊ! ካርድ #${cardId} (${wins.join(", ")})</div>`;
-  if(!roundClosed)out+=`<div style="margin-top:8px"><button type="button" class="btn-close-round" id="inlineCloseFromCardBtn" style="width:100%">🏁 በካርድ #${cardId} ዙሩን ዝጋ</button></div>`;
- }else{
-  out+='<div class="win-banner win-no">ℹ️ ይህ ካርቴላ በዚህ ዙር አላሸነፈም</div>';
+function saveNewUserPin(){
+ if(!adminUnlocked)return;
+ const nextPin=($("newUserPinInput")?$("newUserPinInput").value:"").trim();
+ if(!nextPin || nextPin.length<4){
+  $("userPinChangeMsg").style.color="#fca5a5";
+  $("userPinChangeMsg").textContent="❌ ቢያንስ 4 አሃዝ/ፊደል ያስገቡ።";
+  return;
  }
- box.innerHTML=out;
+ writeValue(STORAGE_KEY_USER_PIN,nextPin);
+ $("newUserPinInput").value="";
+ $("userPinChangeMsg").style.color="#86efac";
+ $("userPinChangeMsg").textContent="✅ የዩዘር መግቢያ ፒን ተቀይሯል!";
+}
 
- if($("inlineCloseFromCardBtn"))$("inlineCloseFromCardBtn").addEventListener("click",()=>closeCurrentRound(true));
- const winKey=`${cardId}:${called.length}:${wins.join(",")}`;
- if(isCurrentRoundWinner && playSound && winKey!==lastAnnouncedWinKey){lastAnnouncedWinKey=winKey;playGoodBingoAudio();}
+function resetUserPinToDefault(){
+ if(!adminUnlocked)return;
+ writeValue(STORAGE_KEY_USER_PIN,DEFAULT_PIN);
+ $("newUserPinInput").value="";
+ $("userPinChangeMsg").style.color="#86efac";
+ $("userPinChangeMsg").textContent="✅ የዩዘር መግቢያ ፒን ወደ 1234 ተመልሷል።";
 }
 
 function exportBackupData(){
  if(!adminUnlocked)return;
- $("backupJsonArea").value=JSON.stringify({version:1,shop_id:getShopId(),user_id:getUserId(),creditBalance,playedGames,spentBirr,gameHistory});
+ $("backupJsonArea").value=JSON.stringify({version:1,creditBalance,playedGames,spentBirr,gameHistory});
  $("backupStatusMsg").style.color="#86efac";
  $("backupStatusMsg").textContent="✅ ባክአፕ ተዘጋጅቷል። ይቅዱ (Copy) ወይም ያስቀምጡ።";
 }
@@ -1949,21 +1758,23 @@ function importBackupData(){
 }
 
 function unlockAdmin(){
- if(($("adminPinInput").value||"").trim()===getFixedPin()){
+ if(($("adminPinInput").value||"").trim()===getAdminPin()){
   adminUnlocked=true;$("adminLockSection").style.display="none";$("adminTopupSection").style.display="block";
-  syncSessionInputsAndPill();renderAccountSelectors();
-  $("pinMsgText").textContent="";$("topupStatusText").textContent="";$("historyAdminMsg").textContent="";$("backupStatusMsg").textContent="";if($("accountManageMsg"))$("accountManageMsg").textContent="";$("adminPinInput").value="";
- }else{$("pinMsgText").textContent="❌ የተሳሳተ PIN ነው (ቋሚ ፒን: 1234)።";}
+  $("pinMsgText").textContent="";$("topupStatusText").textContent="";$("historyAdminMsg").textContent="";
+  $("adminPinChangeMsg").textContent="";$("userPinChangeMsg").textContent="";$("backupStatusMsg").textContent="";
+  $("adminPinInput").value="";
+ }else{$("pinMsgText").textContent="❌ የተሳሳተ PIN ነው።";}
 }
 
 function lockAdmin(){
- adminUnlocked=false;$("historyAdminMsg").textContent="";$("backupStatusMsg").textContent="";if($("accountManageMsg"))$("accountManageMsg").textContent="";
+ adminUnlocked=false;$("historyAdminMsg").textContent="";$("adminPinChangeMsg").textContent="";
+ $("userPinChangeMsg").textContent="";$("backupStatusMsg").textContent="";
  $("adminTopupSection").style.display="none";$("adminLockSection").style.display="block";
 }
 
 function adminResetStats(){
  if(!adminUnlocked)return;
- playedGames=0;spentBirr=0;saveCreditState();updateCreditUI();syncBalanceToSupabase();
+ playedGames=0;spentBirr=0;saveCreditState();updateCreditUI();
  $("historyAdminMsg").textContent="✅ የተጫወቱ ጨዋታዎች እና የተቀነሰ ብር ወደ 0 ተመልሰዋል።";
 }
 
@@ -1978,7 +1789,7 @@ function addCredits(amount){
  const add=Number(amount)||0;
  if(add<=0){$("topupStatusText").style.color="#fca5a5";$("topupStatusText").textContent="ከ0 በላይ ያስገቡ።";return;}
  creditBalance=Number((creditBalance+add).toFixed(2));
- saveCreditState();updateCreditUI();syncBalanceToSupabase();
+ saveCreditState();updateCreditUI();
  $("topupStatusText").style.color="#86efac";$("topupStatusText").textContent=`✅ +${formatBirr(add)} ተጨምሯል። ቀሪ: ${formatBirr(creditBalance)}`;
 }
 
@@ -1988,23 +1799,15 @@ function deductCredits(amount){
  if(sub<=0){$("topupStatusText").style.color="#fca5a5";$("topupStatusText").textContent="ከ0 በላይ ያስገቡ።";return;}
  const actualSub=Math.min(creditBalance,sub);
  creditBalance=Math.max(0,Number((creditBalance-sub).toFixed(2)));
- saveCreditState();updateCreditUI();syncBalanceToSupabase();
+ saveCreditState();updateCreditUI();
  $("topupStatusText").style.color="#fde68a";$("topupStatusText").textContent=`➖ ${formatBirr(actualSub)} ተቀንሷል። ቀሪ: ${formatBirr(creditBalance)}`;
 }
 
 function zeroCredits(){
  if(!adminUnlocked)return;
- creditBalance=0;saveCreditState();updateCreditUI();syncBalanceToSupabase();
+ creditBalance=0;saveCreditState();updateCreditUI();
  $("topupStatusText").style.color="#fca5a5";$("topupStatusText").textContent="0️⃣ ክሬዲቱ ወደ 0.00 ብር ተቀይሯል።";
 }
-
-$("entryPresetSelect").addEventListener("change",e=>{
- const found=readCreatedAccounts().find(a=>a.key===e.target.value);
- if(!found)return;
- if($("entryShopIdInput"))$("entryShopIdInput").value=found.shopId;
- if($("entryUserIdInput"))$("entryUserIdInput").value=found.userId;
- if($("entryLoginError"))$("entryLoginError").textContent="";
-});
 
 document.querySelectorAll(".login-key[data-lkey]").forEach(btn=>{
  btn.addEventListener("click",()=>{const inp=$("entryPinInput");if(inp&&inp.value.length<8){inp.value+=btn.dataset.lkey;syncEntryPinDots();}});
@@ -2013,11 +1816,9 @@ $("entryBackBtn").addEventListener("click",()=>{const inp=$("entryPinInput");if(
 $("entryClearBtn").addEventListener("click",()=>{const inp=$("entryPinInput");if(inp){inp.value="";syncEntryPinDots();}});
 $("entryPinInput").addEventListener("input",syncEntryPinDots);
 $("entryPinInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();submitEntryLogin();}});
-$("entryShopIdInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();submitEntryLogin();}});
-$("entryUserIdInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();submitEntryLogin();}});
 $("entryLoginBtn").addEventListener("click",submitEntryLogin);
-$("switchSessionBtn").addEventListener("click",()=>openSessionGate(true));
-$("lockAppBtn").addEventListener("click",()=>openSessionGate(true));
+$("desktopModeBtn").addEventListener("click",toggleDesktopMode);
+$("lockAppBtn").addEventListener("click",()=>setAppLoggedIn(false));
 
 window.addEventListener("keydown",e=>{
  if(!appLoggedIn)return;
@@ -2049,6 +1850,7 @@ $("audioFolderPicker").addEventListener("change",e=>handlePickedAudioFiles(e.tar
 $("audioFilesPicker").addEventListener("change",e=>handlePickedAudioFiles(e.target.files));
 $("testBeepBtn").addEventListener("click",playTestTone);
 $("testAudioFilesBtn").addEventListener("click",testRequiredAudioFiles);
+$("testTooLateBtn").addEventListener("click",playTooLateAudio);
 
 document.querySelectorAll(".workspace-tabs button").forEach(btn=>{
  btn.addEventListener("click",()=>{
@@ -2072,6 +1874,7 @@ $("startBtn").addEventListener("click",()=>startAuto(false));
 $("resumeBtn").addEventListener("click",resumeAuto);
 $("pauseBtn").addEventListener("click",stopAuto);
 $("drawOneBtn").addEventListener("click",drawManual);
+$("shuffleBtn").addEventListener("click",shuffleRemainingBalls);
 $("closeRoundBtn").addEventListener("click",()=>closeCurrentRound(true));
 $("resetBtn").addEventListener("click",resetGame);
 $("nextRoundKeepCardsBtn").addEventListener("click",startNextRoundKeepingCards);
@@ -2099,15 +1902,11 @@ $("resetSeriesBtn").addEventListener("click",()=>{gamesUsedInSeries=0;saveCredit
 $("searchCardInput").addEventListener("input",syncSearchButtonState);
 $("searchCardBtn").addEventListener("click",()=>{if(isValidSearchCardId())renderSearchedCard(Number($("searchCardInput").value),true);});
 $("searchCardInput").addEventListener("keydown",e=>{if(e.key==="Enter" && isValidSearchCardId())renderSearchedCard(Number($("searchCardInput").value),true);});
-$("checkUnregisteredToggle").addEventListener("change",()=>{if(lastSearchedCardId!==null)renderSearchedCard(lastSearchedCardId,false);});
 
 $("hideAdminPanelBtn").addEventListener("click",()=>setAdminPanelVisible(false));
 $("unlockAdminBtn").addEventListener("click",unlockAdmin);
 $("adminPinInput").addEventListener("keydown",e=>{if(e.key==="Enter")unlockAdmin();});
 $("lockAdminBtn").addEventListener("click",lockAdmin);
-$("createAccountBtn").addEventListener("click",createAdminAccount);
-$("cloudPullBtn").addEventListener("click",pullBalanceFromSupabase);
-$("cloudPushBtn").addEventListener("click",syncBalanceToSupabase);
 $("addCreditBtn").addEventListener("click",()=>addCredits($("topupAmountInput").value));
 $("deductCreditBtn").addEventListener("click",()=>deductCredits($("topupAmountInput").value));
 $("zeroCreditBtn").addEventListener("click",zeroCredits);
@@ -2115,16 +1914,17 @@ document.querySelectorAll(".topup-quick").forEach(btn=>btn.addEventListener("cli
 document.querySelectorAll(".deduct-quick").forEach(btn=>btn.addEventListener("click",()=>deductCredits(btn.dataset.sub)));
 $("adminResetStatsBtn").addEventListener("click",adminResetStats);
 $("adminClearHistoryBtn").addEventListener("click",adminClearGameHistory);
+$("saveAdminPinBtn").addEventListener("click",saveNewAdminPin);
+$("resetAdminPinBtn").addEventListener("click",resetAdminPinToDefault);
+$("saveUserPinBtn").addEventListener("click",saveNewUserPin);
+$("resetUserPinBtn").addEventListener("click",resetUserPinToDefault);
+$("newAdminPinInput").addEventListener("keydown",e=>{if(e.key==="Enter")saveNewAdminPin();});
+$("newUserPinInput").addEventListener("keydown",e=>{if(e.key==="Enter")saveNewUserPin();});
 $("exportBackupBtn").addEventListener("click",exportBackupData);
 $("importBackupBtn").addEventListener("click",importBackupData);
 
-buildBoard();
-reloadSessionScopedData();
-renderAccountSelectors();
-checkUrlForAdmin();
-syncStartButtonsState();
-syncSearchButtonState();
-openSessionGate(true);
+updateDesktopModeUI();updateUI();updateRegisteredUI();updateCreditUI();renderGameHistory();updateHistoryVisibilityUI();checkUrlForAdmin();syncStartButtonsState();syncSearchButtonState();setAppLoggedIn(false);
 </script>
 </body>
 </html>
+
