@@ -281,7 +281,7 @@ input,textarea{background:#0f172a;color:#f8fafc;border:1px solid #475569;padding
   </div>
   <div class="round-end-grid">
     <div class="winner-cards-box">
-      <div class="muted" style="margin-bottom:6px">የተረጋገጠ የዚህ ዙር አሸናፊ ካርድ:</div>
+      <div class="muted" style="margin-bottom:6px">የተረጋገጡ የዚህ ዙር አሸናፊ ካርዶች:</div>
       <div id="roundEndWinnersList"></div>
     </div>
     <div class="payout-summary-box">
@@ -896,21 +896,38 @@ function clearRoundWinnerState(){roundWinnerCardId=null;lastSearchedCardId=null;
 function clearScheduledTimer(){if(timer){clearTimeout(timer);timer=null;}}
 function isCallingActive(){return autoRunning||drawInProgress||shufflingInProgress||(currentAudio&&!currentAudio.paused&&!currentAudio.ended);}
 
-function getCurrentRoundWinner(){
- if(!called.length)return null;
+function getCurrentRoundWinnersList(){
+ if(!called.length)return [];
  const latestIdx=called.length;
- if(roundWinnerCardId!==null && registeredCards.has(roundWinnerCardId)){
-  const firstWinIdx=getFirstWinCallIndex(roundWinnerCardId);
-  if(firstWinIdx===latestIdx){const res=evaluateCardWins(roundWinnerCardId);if(res.wins.length)return{id:roundWinnerCardId,wins:res.wins,invited:invitedCards.has(roundWinnerCardId)};}
-  else if(firstWinIdx>0 && firstWinIdx<latestIdx)roundWinnerCardId=null;
- }
+ const winners=[];
  for(const id of [...registeredCards].sort((a,b)=>a-b)){
-  if(getFirstWinCallIndex(id)===latestIdx){const{wins}=evaluateCardWins(id);if(wins.length){roundWinnerCardId=id;return{id,wins,invited:invitedCards.has(id)};}}
+  if(getFirstWinCallIndex(id)===latestIdx){
+   const{wins}=evaluateCardWins(id);
+   if(wins.length){
+    winners.push({id,wins,invited:invitedCards.has(id)});
+   }
+  }
  }
- return null;
+ roundWinnerCardId=winners.length?winners[0].id:null;
+ return winners;
+}
+
+function getCurrentRoundWinner(){
+ const winners=getCurrentRoundWinnersList();
+ return winners.length?winners[0]:null;
 }
 
 function canRegisterInCurrentRound(){if(roundClosed){setRegFeedback("⛔ ዙሩ ተዘግቷል!",true);return false;}if(called.length>0){setRegFeedback("⛔ በዙር መሃል ካርድ መመዝገብ አይቻልም!",true);return false;}return true;}
+
+function canClearRegisteredCards(){
+ if(roundClosed)return true;
+ if(called.length>0){
+  setRegFeedback("⛔ በዙር መሃል ካርድ ማጽዳት አይቻልም! መጀመሪያ ዙር ዝጋ።",true);
+  return false;
+ }
+ return true;
+}
+
 function syncEntryPinDots(){const val=($("entryPinInput")?$("entryPinInput").value:"").trim();if($("entryPinDots"))$("entryPinDots").textContent=val.length?"●".repeat(Math.min(val.length,8)):"••••";}
 
 function setAppLoggedIn(loggedIn){
@@ -968,7 +985,6 @@ function ensureRoundPrerequisites(){
 function getPayingPlayersCount(){let p=0;registeredCards.forEach(id=>{if(!invitedCards.has(id))p+=1;});return p;}
 function getTotalGamesInSeries(){const g=Math.floor(Number($("gameCountInput")?$("gameCountInput").value:1));return Number.isNaN(g)||g<1?1:g;}
 function getCurrentDerashAmount(){return(getBetAmountValue()/getTotalGamesInSeries())*getPayingPlayersCount()*0.80;}
-function getCurrentRoundWinnersList(){const w=getCurrentRoundWinner();return w?[w]:[];}
 
 function updateSeriesUI(){
  const user=getCurrentUser(),totalGames=getTotalGamesInSeries(),usedClamped=Math.min(user.gamesUsedInSeries,totalGames),rem=Math.max(0,totalGames-usedClamped);
@@ -1069,7 +1085,7 @@ function recordGameHistory(deducted){
 }
 
 function attachWinnersToLatestGameHistory(winners){
- const user=getCurrentUser();if(!winners.length||!user.history.length)return;
+ const user=getCurrentUser();if(!winners||!winners.length||!user.history.length)return;
  const latest=user.history.find(x=>x.type==="game"&&x.gameNo===user.playedGames);
  if(latest){latest.winners=winners.map(w=>`#${w.id}`).join(", ");saveUsersMap(user);renderGameHistory();}
 }
@@ -1281,8 +1297,18 @@ function renderRoundEndSummary(winners){
  const user=getCurrentUser(),derash=getCurrentDerashAmount();
  $("roundEndMetaText").textContent=`ዙር #${user.playedGames||1} • የተጠሩ: ${called.length} / 75`;
  $("roundEndDerashTotal").textContent=formatBirr(derash);
- if(!winners.length){$("roundEndWinnersList").innerHTML='<div class="muted">አሸናፊ አልተገኘም።</div>';$("roundEndSplitNote").textContent="ክፍፍል የለም";return;}
- const w=winners[0];$("roundEndWinnersList").innerHTML=`<div class="winner-pill">🏆 ካርድ #${w.id} — ${w.wins.join(", ")}</div>`;$("roundEndSplitNote").textContent=`ክፍያ: ${formatBirr(derash)}`;
+ if(!winners||!winners.length){
+  $("roundEndWinnersList").innerHTML='<div class="muted">አሸናፊ አልተገኘም።</div>';
+  $("roundEndSplitNote").textContent="ክፍፍል የለም";
+  return;
+ }
+ $("roundEndWinnersList").innerHTML=winners
+  .map(w=>`<div class="winner-pill">🏆 ካርድ #${w.id} — ${w.wins.join(", ")}</div>`)
+  .join("");
+ const perWinner=derash/winners.length;
+ $("roundEndSplitNote").textContent=winners.length>1
+  ?`${winners.length} አሸናፊዎች • እያንዳንዳቸው: ${formatBirr(perWinner)}`
+  :`ክፍያ: ${formatBirr(derash)}`;
 }
 
 async function closeCurrentRound(playEndSound=true){
@@ -1444,7 +1470,7 @@ $("keyBackBtn").addEventListener("click",()=>{keypadBuffer=keypadBuffer.slice(0,
 $("keyClearBtn").addEventListener("click",()=>{keypadBuffer="";updateKeypadDisplay();});
 $("registerBtn").addEventListener("click",()=>registerFromKeypad(false));
 $("inviteBtn").addEventListener("click",()=>registerFromKeypad(true));
-$("clearRegBtn").addEventListener("click",()=>{if(!canRegisterInCurrentRound())return;registeredCards.clear();invitedCards.clear();clearRoundWinnerState();saveCardSets();updateRegisteredUI();});
+$("clearRegBtn").addEventListener("click",()=>{if(!canClearRegisteredCards())return;registeredCards.clear();invitedCards.clear();clearRoundWinnerState();saveCardSets();updateRegisteredUI();setRegFeedback("✅ የተመዘገቡ ካርዶች ጸድተዋል።");});
 $("betAmountInput").addEventListener("input",()=>{const u=getCurrentUser();u.gamesUsedInSeries=0;saveUsersMap(u);updateFinance();});
 document.querySelectorAll(".amt-btn").forEach(b=>b.addEventListener("click",()=>{$("betAmountInput").value=b.dataset.val;const u=getCurrentUser();u.gamesUsedInSeries=0;saveUsersMap(u);updateFinance();}));
 $("gameCountInput").addEventListener("input",handleGameCountChange);
