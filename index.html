@@ -629,7 +629,10 @@ function sbHeaders(){
 async function sbFetchCustomers(){
  if(!isSupabaseConfigured())return null;
  const res=await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?select=*`,{headers:sbHeaders()});
- if(!res.ok)throw new Error(`HTTP ${res.status}`);
+ if(!res.ok){
+  const txt=await res.text().catch(()=>"");
+  throw new Error(`HTTP ${res.status} ${txt.slice(0,80)}`);
+ }
  const rows=await res.json();
  const map={};
  for(const r of rows){
@@ -724,7 +727,12 @@ async function syncFromSupabase(showMsg=false){
   if(remoteMap && Object.keys(remoteMap).length>0){
    const nextMap={...usersMap};
    Object.keys(remoteMap).forEach(id=>{
-    nextMap[id]=mergeRemoteCustomerRecord(nextMap[id],remoteMap[id]);
+    const prevRec=nextMap[id];
+    const remRec=remoteMap[id];
+    nextMap[id]={
+     ...mergeRemoteCustomerRecord(prevRec,remRec),
+     credit:remRec.credit
+    };
    });
    usersMap=nextMap;
    const adminPin=getAdminPin();
@@ -741,11 +749,12 @@ async function syncFromSupabase(showMsg=false){
    $("topupStatusText").style.color="#86efac";
    $("topupStatusText").textContent="✅ ከSupabase ተመሳስሏል።";
   }
- }catch(_e){
+ }catch(err){
   setSyncPill("err","☁️ Offline");
-  if(showMsg && $("topupStatusText")){
+  const detail=err && err.message ? err.message : "ግንኙነት ተቋርጧል";
+  if($("topupStatusText")){
    $("topupStatusText").style.color="#fca5a5";
-   $("topupStatusText").textContent="⚠️ Supabase አልተገናኘም — በLocal ቀጥሏል።";
+   $("topupStatusText").textContent=`⚠️ Supabase አልተገናኘም (${detail}) — በLocal ቀጥሏል።`;
   }
  }finally{
   syncInFlight=false;
