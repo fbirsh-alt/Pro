@@ -45,7 +45,7 @@ h1{margin:0;font-size:1.35rem;color:#38bdf8;user-select:none;cursor:pointer;line
 h2{margin:0 0 10px;color:#facc15;font-size:1.05rem;line-height:1.3}
 .header-right{display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:100%}
 .user-pill{background:#0f172a;border:1px solid #38bdf8;color:#7dd3fc;padding:4px 10px;border-radius:999px;font-size:.8rem;font-weight:800}
-.sync-pill{background:#0f172a;border:1px solid #475569;color:#cbd5e1;padding:4px 9px;border-radius:999px;font-size:.76rem;font-weight:700}
+.sync-pill{background:#0f172a;border:1px solid #475569;color:#cbd5e1;padding:4px 9px;border-radius:999px;font-size:.76rem;font-weight:700;cursor:pointer}
 .sync-pill.ok{border-color:#22c55e;color:#86efac}
 .sync-pill.err{border-color:#ef4444;color:#fca5a5}
 .desktop-mode-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:.78rem;border-radius:8px;background:#334155;color:#f8fafc;border:1px solid #475569}
@@ -240,7 +240,7 @@ input,textarea{background:#0f172a;color:#f8fafc;border:1px solid #475569;padding
   <h1 id="brandTitle" title="ለአድሚን ፓነል 3 ጊዜ ይንኩ (Shortcut: F9 ወይም Alt+A)">🎱 ፕሮ ቢንጎ</h1>
   <div class="header-right">
     <span class="user-pill" id="activeUserPill">👤 USER1</span>
-    <span class="sync-pill" id="syncStatusPill">☁️ Local</span>
+    <span class="sync-pill" id="syncStatusPill" title="ለመሞከር ይንኩ">☁️ Local</span>
     <div class="muted" id="statusText">ተጠርቷል: 0 / 75 | ካርዶች: 0 / 400</div>
     <div style="display:flex;align-items:center;gap:6px;background:#0f172a;padding:4px 10px;border-radius:999px;border:1px solid #334155">
       <span class="muted" style="font-size:.8rem">💼 ክሬዲት:</span>
@@ -598,7 +598,11 @@ const ETH_MONTHS=["መስከረም","ጥቅምት","ኅዳር","ታኅሣሥ","�
 
 let memoryStore={};
 const uploadedAudioMap=new Map();
-let syncInFlight=false;
+let syncPromise=null;
+let lastSbError="";
+let remoteKnownIds=new Set();
+
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
 function isSupabaseConfigured(){
  return Boolean(
@@ -615,24 +619,36 @@ function setSyncPill(mode,text){
  if(mode==="ok")pill.classList.add("ok");
  if(mode==="err")pill.classList.add("err");
  pill.textContent=text;
+ pill.title=(mode==="err"&&lastSbError)?`ስህተት: ${lastSbError} (ለመሞከር ይንኩ)`:"ለመሞከር ይንኩ";
 }
 
-function sbHeaders(){
- return {
-  "apikey":SUPABASE_ANON_KEY,
-  "Authorization":`Bearer ${SUPABASE_ANON_KEY}`,
-  "Content-Type":"application/json",
-  "Prefer":"return=representation"
- };
+// ስህተቱን በትክክል ያሳያል (ከዚህ በፊት ሁሉም ስህተት "Offline" ብቻ ይል ነበር)
+function markOffline(err){
+ lastSbError=(err&&err.message)?err.message:String(err||"unknown");
+ console.warn("Supabase error:",lastSbError);
+ const m=lastSbError.match(/HTTP\s+(\d{3})/);
+ const label=m?`☁️ Offline (${m[1]})`:(/Failed to fetch|NetworkError|Load failed/i.test(lastSbError)?"☁️ Offline (network)":"☁️ Offline");
+ setSyncPill("err",label);
+}
+
+// አዲሱ publishable key (sb_publishable_...) JWT አይደለም፤ እንደ Bearer ቢላክ 401 ይመልሳል።
+// ስለዚህ Authorization የሚላከው ቁልፉ JWT (eyJ...) ሲሆን ብቻ ነው።
+function sbHeaders(prefer){
+ const h={"apikey":SUPABASE_ANON_KEY,"Content-Type":"application/json"};
+ if(/^eyJ/.test(SUPABASE_ANON_KEY))h["Authorization"]=`Bearer ${SUPABASE_ANON_KEY}`;
+ if(prefer)h["Prefer"]=prefer;
+ return h;
+}
+
+async function sbReadError(res){
+ const txt=await res.text().catch(()=>"");
+ return `HTTP ${res.status} ${txt.slice(0,160)}`;
 }
 
 async function sbFetchCustomers(){
  if(!isSupabaseConfigured())return null;
  const res=await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?select=*`,{headers:sbHeaders()});
- if(!res.ok){
-  const txt=await res.text().catch(()=>"");
-  throw new Error(`HTTP ${res.status} ${txt.slice(0,80)}`);
- }
+ if(!res.ok)throw new Error(await sbReadError(res));
  const rows=await res.json();
  const map={};
  for(const r of rows){
@@ -651,27 +667,39 @@ async function sbFetchCustomers(){
  return map;
 }
 
-async function sbUpsertCustomer(rec){
+// Upsert: Prefer: resolution=merge-duplicates ያስፈልጋል (ከዚህ በፊት ነባር ረድፍ ላይ 409 ይመልስ ነበር)።
+// ረድፉ በሰርቨር ላይ ካለ credit አይላክም — ክሬዲት በ RPC ብቻ ይቀየራል (የድሮ ክሬዲት እንዳይጽፍ)።
+async function sbUpsertCustomer(rec,forceCredit=false){
  if(!isSupabaseConfigured()||!rec)return;
- const payload=[{
-  user_id:normalizeUserId(rec.userId),
+ const id=normalizeUserId(rec.userId);
+ const row={
+  user_id:id,
   pin:String(rec.pin||DEFAULT_PIN).trim(),
-  credit:Number(rec.credit||0),
   played_games:Number(rec.playedGames||0),
   spent_birr:Number(rec.spentBirr||0),
   games_used_in_series:Number(rec.gamesUsedInSeries||0),
   history:Array.isArray(rec.history)?rec.history:[],
   updated_at:new Date().toISOString()
- }];
- const res=await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?on_conflict=user_id`,{
-  method:"POST",
-  headers:sbHeaders(),
-  body:JSON.stringify(payload)
- });
- if(!res.ok){
+ };
+ if(forceCredit||!remoteKnownIds.has(id))row.credit=Number(rec.credit||0);
+
+ // በሰንጠረዡ ውስጥ የሌለ column (ለምሳሌ updated_at) ካለ አውጥቶ እንደገና ይሞክራል
+ for(let attempt=0;attempt<4;attempt++){
+  const res=await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?on_conflict=user_id`,{
+   method:"POST",
+   headers:sbHeaders("resolution=merge-duplicates,return=minimal"),
+   body:JSON.stringify([row])
+  });
+  if(res.ok){remoteKnownIds.add(id);return;}
   const errTxt=await res.text().catch(()=>"");
-  throw new Error(`HTTP ${res.status} ${errTxt.slice(0,120)}`);
+  const m=errTxt.match(/Could not find the '([^']+)' column/);
+  if(res.status===400&&m&&m[1]!=="user_id"&&Object.prototype.hasOwnProperty.call(row,m[1])){
+   delete row[m[1]];
+   continue;
+  }
+  throw new Error(`HTTP ${res.status} ${errTxt.slice(0,160)}`);
  }
+ throw new Error("HTTP 400 upsert column mismatch");
 }
 
 async function sbAdjustCreditRpc(userId,deltaBirr){
@@ -686,13 +714,13 @@ async function sbAdjustCreditRpc(userId,deltaBirr){
  });
  if(!res.ok){
   const errText=await res.text().catch(()=>"");
-  throw new Error(`RPC HTTP ${res.status}: ${errText}`);
+  throw new Error(`RPC HTTP ${res.status}: ${errText.slice(0,160)}`);
  }
  const data=await res.json();
  const val=(typeof data==="object" && data!==null && "adjust_customer_credit" in data)
   ? data.adjust_customer_credit
-  : data;
- const num=Number(val);
+  : (Array.isArray(data)?data[0]:data);
+ const num=Number(typeof val==="object"&&val!==null?Object.values(val)[0]:val);
  if(Number.isNaN(num))throw new Error("Invalid RPC credit response");
  return num;
 }
@@ -703,7 +731,8 @@ async function sbDeleteCustomer(userId){
   method:"DELETE",
   headers:sbHeaders()
  });
- if(!res.ok)throw new Error(`HTTP ${res.status}`);
+ if(!res.ok)throw new Error(await sbReadError(res));
+ remoteKnownIds.delete(userId);
 }
 
 function mergeRemoteCustomerRecord(localRec,remoteRec){
@@ -720,46 +749,54 @@ function mergeRemoteCustomerRecord(localRec,remoteRec){
  };
 }
 
-async function syncFromSupabase(showMsg=false){
- if(!isSupabaseConfigured()){setSyncPill("","☁️ Local");return;}
- if(syncInFlight)return;
- syncInFlight=true;
+// በሂደት ላይ ያለ sync ካለ ያንኑ promise ይመልሳል (ሎጊን ሲደረግ እንዳይዘለል)
+function syncFromSupabase(showMsg=false){
+ if(syncPromise)return syncPromise;
+ syncPromise=_syncFromSupabase(showMsg).finally(()=>{syncPromise=null;});
+ return syncPromise;
+}
+
+async function _syncFromSupabase(showMsg){
+ if(!isSupabaseConfigured()){setSyncPill("","☁️ Local");return false;}
  setSyncPill("","☁️ Sync...");
  try{
   const remoteMap=await sbFetchCustomers();
-  if(remoteMap && Object.keys(remoteMap).length>0){
-   const nextMap={...usersMap};
-   Object.keys(remoteMap).forEach(id=>{
-    const prevRec=nextMap[id];
-    const remRec=remoteMap[id];
-    nextMap[id]=prevRec
-     ? {...mergeRemoteCustomerRecord(prevRec,remRec), credit:remRec.credit, pin:remRec.pin||prevRec.pin}
-     : remRec;
-   });
-   usersMap=nextMap;
-   const adminPin=getAdminPin();
-   if(!usersMap.ADMIN)usersMap.ADMIN=createDefaultUserRecord("ADMIN",adminPin,0);
-   else if(remoteMap.ADMIN && remoteMap.ADMIN.pin)usersMap.ADMIN.pin=remoteMap.ADMIN.pin;
-   if(!usersMap.USER1)usersMap.USER1=createDefaultUserRecord("USER1",DEFAULT_PIN,0);
-   if(!usersMap[currentUserId])currentUserId="USER1";
-   if(!usersMap[selectedAdminUserId])selectedAdminUserId=currentUserId;
-   writeValue(STORAGE_KEY_USERS,JSON.stringify(usersMap));
-   updateCreditUI();
+  if(remoteMap){
+   remoteKnownIds=new Set(Object.keys(remoteMap));
+   if(Object.keys(remoteMap).length>0){
+    const nextMap={...usersMap};
+    Object.keys(remoteMap).forEach(id=>{
+     const prevRec=nextMap[id];
+     const remRec=remoteMap[id];
+     nextMap[id]=prevRec
+      ? {...mergeRemoteCustomerRecord(prevRec,remRec), credit:remRec.credit, pin:remRec.pin||prevRec.pin}
+      : remRec;
+    });
+    usersMap=nextMap;
+    const adminPin=getAdminPin();
+    if(!usersMap.ADMIN)usersMap.ADMIN=createDefaultUserRecord("ADMIN",adminPin,0);
+    else if(remoteMap.ADMIN && remoteMap.ADMIN.pin)usersMap.ADMIN.pin=remoteMap.ADMIN.pin;
+    if(!usersMap.USER1)usersMap.USER1=createDefaultUserRecord("USER1",DEFAULT_PIN,0);
+    if(!usersMap[currentUserId])currentUserId="USER1";
+    if(!usersMap[selectedAdminUserId])selectedAdminUserId=currentUserId;
+    writeValue(STORAGE_KEY_USERS,JSON.stringify(usersMap));
+    updateCreditUI();
+   }
   }
+  lastSbError="";
   setSyncPill("ok","☁️ Synced");
   if(showMsg && $("topupStatusText")){
    $("topupStatusText").style.color="#86efac";
    $("topupStatusText").textContent="✅ ከSupabase ተመሳስሏል።";
   }
+  return true;
  }catch(err){
-  setSyncPill("err","☁️ Offline");
-  const detail=err && err.message ? err.message : "ግንኙነት ተቋርጧል";
+  markOffline(err);
   if($("topupStatusText")){
    $("topupStatusText").style.color="#fca5a5";
-   $("topupStatusText").textContent=`⚠️ Supabase አልተገናኘም (${detail}) — በLocal ቀጥሏል።`;
+   $("topupStatusText").textContent=`⚠️ Supabase አልተገናኘም (${lastSbError}) — በLocal ቀጥሏል።`;
   }
- }finally{
-  syncInFlight=false;
+  return false;
  }
 }
 
@@ -794,7 +831,8 @@ function writeValue(key,val){
  const strVal=String(val);
  memoryStore[key]=strVal;
  try{window.localStorage.setItem(key,strVal);}catch(_e){}
- setCookie(key,strVal,365);
+ // Cookie ወደ 4KB ብቻ ይይዛል፤ ትልቅ ዳታ በ cookie አይቀመጥም
+ if(strVal.length<1500)setCookie(key,strVal,365);
 }
 
 function normalizeUserId(raw){return String(raw||"").trim().toUpperCase().replace(/\s+/g,"");}
@@ -843,8 +881,8 @@ function saveUsersMap(syncUserRec=null){
  if(target){
   setSyncPill("","☁️ Sync...");
   sbUpsertCustomer(target)
-   .then(()=>setSyncPill("ok","☁️ Synced"))
-   .catch(()=>setSyncPill("err","☁️ Offline"));
+   .then(()=>{lastSbError="";setSyncPill("ok","☁️ Synced");})
+   .catch(err=>markOffline(err));
  }
 }
 
@@ -984,9 +1022,11 @@ async function submitEntryLogin(){
   return;
  }
  let rec=usersMap[uid];
- if(!rec && isSupabaseConfigured()){
+ let serverOk=true;
+ // ተጠቃሚው በዚህ መሣሪያ ከሌለ ወይም PIN ካልተመሳሰለ (በሰርቨር ተቀይሮ ሊሆን ይችላል) መጀመሪያ ይመሳሰላል
+ if((!rec || rec.pin!==pin) && isSupabaseConfigured()){
   if($("entryLoginError"))$("entryLoginError").textContent="☁️ ከሰርቨር በማረጋገጥ ላይ...";
-  await syncFromSupabase(false);
+  serverOk=await syncFromSupabase(false);
   rec=usersMap[uid];
  }
  if(rec && rec.pin===pin){
@@ -995,7 +1035,11 @@ async function submitEntryLogin(){
   writeValue(STORAGE_KEY_ACTIVE_USER,currentUserId);
   setAppLoggedIn(true);
  }else{
-  if($("entryLoginError"))$("entryLoginError").textContent="❌ የተሳሳተ User ID ወይም PIN ነው።";
+  if($("entryLoginError")){
+   $("entryLoginError").textContent=(!serverOk && isSupabaseConfigured())
+    ? `⚠️ ሰርቨሩ አልተገናኘም (${lastSbError||"ግንኙነት የለም"})። ኢንተርኔት ያረጋግጡ።`
+    : "❌ የተሳሳተ User ID ወይም PIN ነው።";
+  }
   if($("entryPinInput")){$("entryPinInput").value="";syncEntryPinDots();$("entryPinInput").focus();}
  }
 }
@@ -1102,7 +1146,8 @@ function handlePickedAudioFiles(fileList){
  $("audioCheckResult").textContent=count>0?`✅ ${count} MP3 ፋይሎች ተመርጠዋል`:"❌ MP3 አልተመረጠም";
 }
 
-function getRoundDeductionAmount(){const hostCut=(getBetAmountValue()/getTotalGamesInSeries())*getPayingPlayersCount()*0.20;return hostCut>0?hostCut:1;}
+// ቢያንስ 1 ብር ይቀነሳል (ከዚህ በፊት የአጫዋቹ ድርሻ በትክክል 0 ሲሆን ብቻ ነበር 1 የሚሆነው)
+function getRoundDeductionAmount(){const hostCut=(getBetAmountValue()/getTotalGamesInSeries())*getPayingPlayersCount()*0.20;return Math.max(1,hostCut);}
 function toggleCreditDisplay(){creditDisplayVisible=!creditDisplayVisible;writeValue(STORAGE_KEY_SHOW_CREDIT,creditDisplayVisible?"1":"0");updateCreditUI();}
 function updateHistoryVisibilityUI(){$("gameHistoryBody").style.display=historyDisplayVisible?"block":"none";$("toggleHistoryDisplayBtn").textContent=historyDisplayVisible?"ደብቅ":"አሳይ";}
 function toggleHistoryDisplay(){historyDisplayVisible=!historyDisplayVisible;writeValue(STORAGE_KEY_SHOW_HISTORY,historyDisplayVisible?"1":"0");updateHistoryVisibilityUI();}
@@ -1122,7 +1167,7 @@ function renderGameHistory(){
  const filterLabel=historyFilterMode==="today"?`ዛሬ (${todayEth})`:historyFilterMode==="week"?"በዚህ ሳምንት":"ሁሉም";
  if($("publicSummaryText"))$("publicSummaryText").textContent=`${currentUserId} • ${filterLabel} • ጨዋታዎች: ${filtered.length} | የተቀነሰ: ${formatBirr(sumDeducted)}`;
  if(!filtered.length){box.innerHTML=`<div class="muted">በ${filterLabel} የተመዘገበ ሂስትሪ የለም።</div>`;return;}
- box.innerHTML=filtered.slice(0,60).map(item=>`<div class="history-item"><div><strong>#${item.gameNo}</strong> • ተጫዋች: <b>${item.players}</b> • መደብ: <b>${formatBirr(item.bet)}</b>${item.winners?` • 🏆 ${item.winners}`:""}</div><div>ደራሽ: <b style="color:#4ade80">${formatBirr(item.derash||0)}</b> • የተቀነሰ: <b style="color:#facc15">${formatBirr(item.deducted)}</b> • <span class="muted">${item.ethDate||""} ${item.time}</span></div></div>`).join("");
+ box.innerHTML=filtered.slice(0,60).map(item=>`<div class="history-item"><div><strong>#${escapeHtml(item.gameNo)}</strong> • ተጫዋች: <b>${escapeHtml(item.players)}</b> • መደብ: <b>${formatBirr(item.bet)}</b>${item.winners?` • 🏆 ${escapeHtml(item.winners)}`:""}</div><div>ደራሽ: <b style="color:#4ade80">${formatBirr(item.derash||0)}</b> • የተቀነሰ: <b style="color:#facc15">${formatBirr(item.deducted)}</b> • <span class="muted">${escapeHtml(item.ethDate||"")} ${escapeHtml(item.time||"")}</span></div></div>`).join("");
 }
 
 function recordGameHistory(deducted){
@@ -1148,8 +1193,9 @@ function sendTg(phoneIntl){
 function renderCustomersTable(){
  const tbody=$("customersTableBody");if(!tbody)return;
  tbody.innerHTML=Object.keys(usersMap).sort().map(id=>{
-  const rec=usersMap[id];
-  return `<tr class="${id===selectedAdminUserId?"selected-user":""}"><td><b>${rec.userId}</b>${id===currentUserId?' <span class="muted">(ገባ)</span>':""}</td><td><code>${rec.pin}</code></td><td><b style="color:#4ade80">${formatBirr(rec.credit)}</b></td><td>${rec.playedGames}</td><td>${formatBirr(rec.spentBirr)}</td><td><button type="button" class="q-btn" onclick="selectAdminCustomer('${rec.userId}')" style="padding:3px 8px;font-size:.75rem">ምረጥ</button> ${rec.userId!=="ADMIN"&&rec.userId!=="USER1"?`<button type="button" class="btn-reset" onclick="deleteCustomer('${rec.userId}')" style="padding:3px 8px;font-size:.75rem">ሰርዝ</button>`:""}</td></tr>`;
+  const rec=usersMap[id],eid=escapeHtml(rec.userId);
+  const delBtn=(rec.userId!=="ADMIN"&&rec.userId!=="USER1")?`<button type="button" class="btn-reset" data-act="delete" data-id="${eid}" style="padding:3px 8px;font-size:.75rem">ሰርዝ</button>`:"";
+  return `<tr class="${id===selectedAdminUserId?"selected-user":""}"><td><b>${eid}</b>${id===currentUserId?' <span class="muted">(ገባ)</span>':""}</td><td><code>${escapeHtml(rec.pin)}</code></td><td><b style="color:#4ade80">${formatBirr(rec.credit)}</b></td><td>${escapeHtml(rec.playedGames)}</td><td>${formatBirr(rec.spentBirr)}</td><td><button type="button" class="q-btn" data-act="select" data-id="${eid}" style="padding:3px 8px;font-size:.75rem">ምረጥ</button> ${delBtn}</td></tr>`;
  }).join("");
 }
 
@@ -1158,7 +1204,7 @@ function deleteCustomer(userId){
  if(!adminUnlocked)return;const id=normalizeUserId(userId);if(id==="ADMIN"||id==="USER1"||id===currentUserId)return;
  delete usersMap[id];if(selectedAdminUserId===id)selectedAdminUserId=currentUserId;
  writeValue(STORAGE_KEY_USERS,JSON.stringify(usersMap));
- sbDeleteCustomer(id).catch(()=>setSyncPill("err","☁️ Offline"));
+ sbDeleteCustomer(id).catch(err=>markOffline(err));
  updateCreditUI();
 }
 
@@ -1193,12 +1239,13 @@ async function createOrUpdateCustomer(){
  if(isSupabaseConfigured()){
   setSyncPill("","☁️ Sync...");
   try{
-   await sbUpsertCustomer(usersMap[id]);
+   await sbUpsertCustomer(usersMap[id],true);
+   lastSbError="";
    setSyncPill("ok","☁️ Synced");
    $("customerCreateMsg").style.color="#86efac";
    $("customerCreateMsg").textContent=`✅ ${id} በLocal እና በSupabase ተቀምጧል።`;
   }catch(err){
-   setSyncPill("err","☁️ Offline");
+   markOffline(err);
    $("customerCreateMsg").style.color="#fde68a";
    $("customerCreateMsg").textContent=`⚠️ ${id} በLocal ተቀምጧል፣ Supabase ግን አልተቀበለውም (${err.message})።`;
   }
@@ -1229,13 +1276,14 @@ async function applyCreditDelta(target,delta,mode="adjust"){
   try{
    const serverCredit=await sbAdjustCreditRpc(target.userId,deltaNum);
    target.credit=Math.max(0,Number(serverCredit.toFixed(2)));
+   remoteKnownIds.add(normalizeUserId(target.userId));
    writeValue(STORAGE_KEY_USERS,JSON.stringify(usersMap));
    updateCreditUI();
+   lastSbError="";
    setSyncPill("ok","☁️ RPC Synced");
    return {prev,next:target.credit,actualDelta:Number((target.credit-prev).toFixed(2)),source:"rpc"};
   }catch(err){
-   console.warn("adjust_customer_credit RPC failed:",err);
-   setSyncPill("err","☁️ RPC Err");
+   markOffline(err);
   }
  }
  const next=Math.max(0,Number((prev+deltaNum).toFixed(2)));
@@ -1243,7 +1291,7 @@ async function applyCreditDelta(target,delta,mode="adjust"){
  writeValue(STORAGE_KEY_USERS,JSON.stringify(usersMap));
  updateCreditUI();
  if(isSupabaseConfigured()){
-  sbUpsertCustomer(target).catch(()=>setSyncPill("err","☁️ Offline"));
+  sbUpsertCustomer(target,true).catch(err=>markOffline(err));
  }
  return {prev,next,actualDelta:mode==="zero"?-prev:Number((next-prev).toFixed(2)),source:"local"};
 }
@@ -1515,6 +1563,20 @@ $("entryLoginBtn").addEventListener("click",async()=>await submitEntryLogin());
 $("desktopModeBtn").addEventListener("click",toggleDesktopMode);
 $("lockAppBtn").addEventListener("click",()=>setAppLoggedIn(false));
 
+// የ sync ምልክቱን ሲነኩ እንደገና ይሞክራል፤ ስህተት ካለ ምክንያቱን ያሳያል
+$("syncStatusPill").addEventListener("click",async()=>{
+ const ok=await syncFromSupabase(true);
+ if(!ok&&lastSbError)$("audioStatus").textContent=`☁️ ስህተት: ${lastSbError}`;
+});
+
+// የደንበኞች ሠንጠረዥ ቁልፎች (ያለ inline onclick)
+$("customersTableBody").addEventListener("click",e=>{
+ const btn=e.target.closest("button[data-act]");if(!btn)return;
+ const id=btn.dataset.id;
+ if(btn.dataset.act==="select")selectAdminCustomer(id);
+ else if(btn.dataset.act==="delete")deleteCustomer(id);
+});
+
 window.addEventListener("keydown",e=>{
  if(!appLoggedIn)return;const kl=(e.key||"").toLowerCase();
  if(e.code==="F9"||e.key==="F9"||(e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.code==="KeyA"||kl==="a"||kl==="አ"))){e.preventDefault();setAdminPanelVisible(!adminPanelVisible);return;}
@@ -1580,7 +1642,7 @@ $("exportBackupBtn").addEventListener("click",exportBackupData);
 $("importBackupBtn").addEventListener("click",importBackupData);
 
 window.addEventListener("online",()=>{if(appLoggedIn)syncFromSupabase(false);});
-window.addEventListener("offline",()=>setSyncPill("err","☁️ Offline"));
+window.addEventListener("offline",()=>{lastSbError="ኢንተርኔት የለም";setSyncPill("err","☁️ Offline (no internet)");});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&appLoggedIn&&!autoRunning)syncFromSupabase(false);});
 
 updateDesktopModeUI();updateUI();updateRegisteredUI();updateCreditUI();renderGameHistory();updateHistoryVisibilityUI();checkUrlForAdmin();syncStartButtonsState();syncSearchButtonState();setAppLoggedIn(false);
