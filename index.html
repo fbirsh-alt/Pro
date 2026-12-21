@@ -211,7 +211,7 @@ input,textarea{background:#0f172a;color:#f8fafc;border:1px solid #475569;padding
 <div class="login-gate" id="loginGate">
   <div class="login-card">
     <h2 class="login-brand">🎱 ፕሮ ቢንጎ</h2>
-    <p class="login-sub">በ <b>User ID</b> እና <b>PIN</b> ይግቡ  <b>USER1</b> / <b>1234</b>)</p>
+    <p class="login-sub">በ <b>User ID</b> እና <b>PIN</b> ይግቡ (መነሻ: <b>USER1</b> / <b>1234</b>)</p>
     <input type="text" id="entryUserIdInput" placeholder="User ID (ለምሳሌ: USER1)" autocomplete="off" style="width:100%;text-align:center;font-size:1.05rem;font-weight:700;margin-bottom:8px;text-transform:uppercase">
     <input type="password" id="entryPinInput" inputmode="numeric" maxlength="12" placeholder="PIN (••••)" autocomplete="off" style="width:100%;text-align:center;font-size:1.2rem;letter-spacing:6px;margin-bottom:8px">
     <div class="login-pin-display" id="entryPinDots">••••</div>
@@ -598,6 +598,7 @@ const ETH_MONTHS=["መስከረም","ጥቅምት","ኅዳር","ታኅሣሥ","�
 
 let memoryStore={};
 const uploadedAudioMap=new Map();
+let syncInFlight=false;
 
 function isSupabaseConfigured(){
  return Boolean(
@@ -699,13 +700,33 @@ async function sbDeleteCustomer(userId){
  if(!res.ok)throw new Error(`HTTP ${res.status}`);
 }
 
+function mergeRemoteCustomerRecord(localRec,remoteRec){
+ if(!localRec)return remoteRec;
+ const localHist=Array.isArray(localRec.history)?localRec.history:[];
+ const remoteHist=Array.isArray(remoteRec.history)?remoteRec.history:[];
+ const mergedHist=localHist.length>=remoteHist.length?localHist:remoteHist;
+ return {
+  ...remoteRec,
+  playedGames:Math.max(Number(localRec.playedGames||0),Number(remoteRec.playedGames||0)),
+  spentBirr:Math.max(Number(localRec.spentBirr||0),Number(remoteRec.spentBirr||0)),
+  gamesUsedInSeries:remoteRec.gamesUsedInSeries||localRec.gamesUsedInSeries||0,
+  history:mergedHist.slice(0,200)
+ };
+}
+
 async function syncFromSupabase(showMsg=false){
  if(!isSupabaseConfigured()){setSyncPill("","☁️ Local");return;}
+ if(syncInFlight)return;
+ syncInFlight=true;
  setSyncPill("","☁️ Sync...");
  try{
   const remoteMap=await sbFetchCustomers();
   if(remoteMap && Object.keys(remoteMap).length>0){
-   usersMap={...usersMap,...remoteMap};
+   const nextMap={...usersMap};
+   Object.keys(remoteMap).forEach(id=>{
+    nextMap[id]=mergeRemoteCustomerRecord(nextMap[id],remoteMap[id]);
+   });
+   usersMap=nextMap;
    const adminPin=getAdminPin();
    if(!usersMap.ADMIN)usersMap.ADMIN=createDefaultUserRecord("ADMIN",adminPin,0);
    else usersMap.ADMIN.pin=adminPin;
@@ -726,6 +747,8 @@ async function syncFromSupabase(showMsg=false){
    $("topupStatusText").style.color="#fca5a5";
    $("topupStatusText").textContent="⚠️ Supabase አልተገናኘም — በLocal ቀጥሏል።";
   }
+ }finally{
+  syncInFlight=false;
  }
 }
 
@@ -910,11 +933,6 @@ function getCurrentRoundWinnersList(){
  }
  roundWinnerCardId=winners.length?winners[0].id:null;
  return winners;
-}
-
-function getCurrentRoundWinner(){
- const winners=getCurrentRoundWinnersList();
- return winners.length?winners[0]:null;
 }
 
 function canRegisterInCurrentRound(){if(roundClosed){setRegFeedback("⛔ ዙሩ ተዘግቷል!",true);return false;}if(called.length>0){setRegFeedback("⛔ በዙር መሃል ካርድ መመዝገብ አይቻልም!",true);return false;}return true;}
@@ -1211,7 +1229,7 @@ function buildAudioCandidates(baseName){
  const clean=String(baseName||"").replace(/\.mp3$/i,"").trim(),noZero=/^\d+$/.test(clean)?String(Number(clean)):clean,padTwo=/^\d+$/.test(clean)?clean.padStart(2,"0"):clean,list=[];
  const add=p=>{if(p&&!list.includes(p))list.push(p);};
  const up=findUploadedAudioUrl(clean);if(up)add(up);
- ["audio/","./audio/","./",""].forEach(prefix=>{add(prefix+padTwo+".mp3");if(noZero!==padTwo)add(prefix+noZero+".mp3");});
+ ["audio/","./audio/","file:///android_asset/audio/","./",""].forEach(prefix=>{add(prefix+padTwo+".mp3");if(noZero!==padTwo)add(prefix+noZero+".mp3");});
  return list;
 }
 
@@ -1497,6 +1515,10 @@ $("resetAdminPinBtn").addEventListener("click",resetAdminPinToDefault);
 $("newAdminPinInput").addEventListener("keydown",e=>{if(e.key==="Enter")saveNewAdminPin();});
 $("exportBackupBtn").addEventListener("click",exportBackupData);
 $("importBackupBtn").addEventListener("click",importBackupData);
+
+window.addEventListener("online",()=>{if(appLoggedIn)syncFromSupabase(false);});
+window.addEventListener("offline",()=>setSyncPill("err","☁️ Offline"));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&appLoggedIn&&!autoRunning)syncFromSupabase(false);});
 
 updateDesktopModeUI();updateUI();updateRegisteredUI();updateCreditUI();renderGameHistory();updateHistoryVisibilityUI();checkUrlForAdmin();syncStartButtonsState();syncSearchButtonState();setAppLoggedIn(false);
 </script>
