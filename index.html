@@ -654,13 +654,13 @@ async function sbFetchCustomers(){
 async function sbUpsertCustomer(rec){
  if(!isSupabaseConfigured()||!rec)return;
  const payload=[{
-  user_id:rec.userId,
-  pin:rec.pin,
+  user_id:normalizeUserId(rec.userId),
+  pin:String(rec.pin||DEFAULT_PIN).trim(),
   credit:Number(rec.credit||0),
   played_games:Number(rec.playedGames||0),
   spent_birr:Number(rec.spentBirr||0),
   games_used_in_series:Number(rec.gamesUsedInSeries||0),
-  history:rec.history||[],
+  history:Array.isArray(rec.history)?rec.history:[],
   updated_at:new Date().toISOString()
  }];
  const res=await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?on_conflict=user_id`,{
@@ -668,7 +668,10 @@ async function sbUpsertCustomer(rec){
   headers:sbHeaders(),
   body:JSON.stringify(payload)
  });
- if(!res.ok)throw new Error(`HTTP ${res.status}`);
+ if(!res.ok){
+  const errTxt=await res.text().catch(()=>"");
+  throw new Error(`HTTP ${res.status} ${errTxt.slice(0,120)}`);
+ }
 }
 
 async function sbAdjustCreditRpc(userId,deltaBirr){
@@ -729,15 +732,14 @@ async function syncFromSupabase(showMsg=false){
    Object.keys(remoteMap).forEach(id=>{
     const prevRec=nextMap[id];
     const remRec=remoteMap[id];
-    nextMap[id]={
-     ...mergeRemoteCustomerRecord(prevRec,remRec),
-     credit:remRec.credit
-    };
+    nextMap[id]=prevRec
+     ? {...mergeRemoteCustomerRecord(prevRec,remRec), credit:remRec.credit, pin:remRec.pin||prevRec.pin}
+     : remRec;
    });
    usersMap=nextMap;
    const adminPin=getAdminPin();
    if(!usersMap.ADMIN)usersMap.ADMIN=createDefaultUserRecord("ADMIN",adminPin,0);
-   else usersMap.ADMIN.pin=adminPin;
+   else if(remoteMap.ADMIN && remoteMap.ADMIN.pin)usersMap.ADMIN.pin=remoteMap.ADMIN.pin;
    if(!usersMap.USER1)usersMap.USER1=createDefaultUserRecord("USER1",DEFAULT_PIN,0);
    if(!usersMap[currentUserId])currentUserId="USER1";
    if(!usersMap[selectedAdminUserId])selectedAdminUserId=currentUserId;
@@ -974,10 +976,28 @@ function setAppLoggedIn(loggedIn){
  }
 }
 
-function submitEntryLogin(){
- const uid=normalizeUserId($("entryUserIdInput")?$("entryUserIdInput").value:""),pin=($("entryPinInput")?$("entryPinInput").value:"").trim(),rec=usersMap[uid];
- if(rec && pin && rec.pin===pin){currentUserId=uid;selectedAdminUserId=uid;writeValue(STORAGE_KEY_ACTIVE_USER,currentUserId);setAppLoggedIn(true);}
- else{if($("entryLoginError"))$("entryLoginError").textContent="❌ የተሳሳተ User ID ወይም PIN ነው።";if($("entryPinInput")){$("entryPinInput").value="";syncEntryPinDots();$("entryPinInput").focus();}}
+async function submitEntryLogin(){
+ const uid=normalizeUserId($("entryUserIdInput")?$("entryUserIdInput").value:"");
+ const pin=($("entryPinInput")?$("entryPinInput").value:"").trim();
+ if(!uid || !pin){
+  if($("entryLoginError"))$("entryLoginError").textContent="❌ User ID እና PIN ያስገቡ።";
+  return;
+ }
+ let rec=usersMap[uid];
+ if(!rec && isSupabaseConfigured()){
+  if($("entryLoginError"))$("entryLoginError").textContent="☁️ ከሰርቨር በማረጋገጥ ላይ...";
+  await syncFromSupabase(false);
+  rec=usersMap[uid];
+ }
+ if(rec && rec.pin===pin){
+  currentUserId=uid;
+  selectedAdminUserId=uid;
+  writeValue(STORAGE_KEY_ACTIVE_USER,currentUserId);
+  setAppLoggedIn(true);
+ }else{
+  if($("entryLoginError"))$("entryLoginError").textContent="❌ የተሳሳተ User ID ወይም PIN ነው።";
+  if($("entryPinInput")){$("entryPinInput").value="";syncEntryPinDots();$("entryPinInput").focus();}
+ }
 }
 
 function isValidSearchCardId(){const raw=($("searchCardInput")?$("searchCardInput").value:"").trim();const num=Number(raw);return raw!==""&&Number.isInteger(num)&&num>=1&&num<=400;}
@@ -1142,16 +1162,50 @@ function deleteCustomer(userId){
  updateCreditUI();
 }
 
-function createOrUpdateCustomer(){
+async function createOrUpdateCustomer(){
  if(!adminUnlocked)return;
- const id=normalizeUserId($("newCustomerIdInput").value),pin=($("newCustomerPinInput").value||"").trim(),initCredit=Math.max(0,Number($("newCustomerCreditInput").value||0));
- if(!id||id.length<2){$("customerCreateMsg").style.color="#fca5a5";$("customerCreateMsg").textContent="❌ ትክክለኛ User ID ያስገቡ።";return;}
- if(!pin||pin.length<4){$("customerCreateMsg").style.color="#fca5a5";$("customerCreateMsg").textContent="❌ PIN ቢያንስ 4 ይሁን።";return;}
- if(usersMap[id]){usersMap[id].pin=pin;usersMap[id].credit=Number(initCredit.toFixed(2));}
- else usersMap[id]=createDefaultUserRecord(id,pin,initCredit);
+ const id=normalizeUserId($("newCustomerIdInput").value);
+ const pin=($("newCustomerPinInput").value||"").trim();
+ const initCredit=Math.max(0,Number($("newCustomerCreditInput").value||0));
+ if(!id||id.length<2){
+  $("customerCreateMsg").style.color="#fca5a5";
+  $("customerCreateMsg").textContent="❌ ትክክለኛ User ID ያስገቡ።";
+  return;
+ }
+ if(!pin||pin.length<4){
+  $("customerCreateMsg").style.color="#fca5a5";
+  $("customerCreateMsg").textContent="❌ PIN ቢያንስ 4 ይሁን።";
+  return;
+ }
+ if(usersMap[id]){
+  usersMap[id].pin=pin;
+  usersMap[id].credit=Number(initCredit.toFixed(2));
+ }else{
+  usersMap[id]=createDefaultUserRecord(id,pin,initCredit);
+ }
  if(id==="ADMIN")writeValue(STORAGE_KEY_ADMIN_PIN,pin);
- selectedAdminUserId=id;saveUsersMap(usersMap[id]);$("newCustomerIdInput").value="";$("newCustomerPinInput").value="";updateCreditUI();
- $("customerCreateMsg").style.color="#86efac";$("customerCreateMsg").textContent=`✅ ${id} ተቀምጧል።`;
+ selectedAdminUserId=id;
+ writeValue(STORAGE_KEY_USERS,JSON.stringify(usersMap));
+ $("newCustomerIdInput").value="";
+ $("newCustomerPinInput").value="";
+ updateCreditUI();
+
+ if(isSupabaseConfigured()){
+  setSyncPill("","☁️ Sync...");
+  try{
+   await sbUpsertCustomer(usersMap[id]);
+   setSyncPill("ok","☁️ Synced");
+   $("customerCreateMsg").style.color="#86efac";
+   $("customerCreateMsg").textContent=`✅ ${id} በLocal እና በSupabase ተቀምጧል።`;
+  }catch(err){
+   setSyncPill("err","☁️ Offline");
+   $("customerCreateMsg").style.color="#fde68a";
+   $("customerCreateMsg").textContent=`⚠️ ${id} በLocal ተቀምጧል፣ Supabase ግን አልተቀበለውም (${err.message})።`;
+  }
+ }else{
+  $("customerCreateMsg").style.color="#86efac";
+  $("customerCreateMsg").textContent=`✅ ${id} ተቀምጧል።`;
+ }
 }
 
 function updateCreditUI(){
@@ -1455,9 +1509,9 @@ document.querySelectorAll(".login-key[data-lkey]").forEach(b=>b.addEventListener
 $("entryBackBtn").addEventListener("click",()=>{const i=$("entryPinInput");if(i){i.value=i.value.slice(0,-1);syncEntryPinDots();}});
 $("entryClearBtn").addEventListener("click",()=>{const i=$("entryPinInput");if(i){i.value="";syncEntryPinDots();}});
 $("entryPinInput").addEventListener("input",syncEntryPinDots);
-$("entryPinInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();submitEntryLogin();}});
+$("entryPinInput").addEventListener("keydown",async e=>{if(e.key==="Enter"){e.preventDefault();await submitEntryLogin();}});
 $("entryUserIdInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("entryPinInput").focus();}});
-$("entryLoginBtn").addEventListener("click",submitEntryLogin);
+$("entryLoginBtn").addEventListener("click",async()=>await submitEntryLogin());
 $("desktopModeBtn").addEventListener("click",toggleDesktopMode);
 $("lockAppBtn").addEventListener("click",()=>setAppLoggedIn(false));
 
@@ -1530,6 +1584,10 @@ window.addEventListener("offline",()=>setSyncPill("err","☁️ Offline"));
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&appLoggedIn&&!autoRunning)syncFromSupabase(false);});
 
 updateDesktopModeUI();updateUI();updateRegisteredUI();updateCreditUI();renderGameHistory();updateHistoryVisibilityUI();checkUrlForAdmin();syncStartButtonsState();syncSearchButtonState();setAppLoggedIn(false);
+
+if(isSupabaseConfigured() && !appLoggedIn){
+ syncFromSupabase(false).catch(()=>{});
+}
 </script>
 </body>
 </html>
