@@ -1,4 +1,4 @@
-
+ምንም ችግር የለም — በኮዱ ውስጥ ያሉት ሁሉም የቴሌግራም ሊንኮችና ዩዘርኔሞች (fbirsh / @fbirsh) ወደ birshf / @birshf ተቀይረዋል፣ የመጀመሪያ ጊዜ መግቢያ ዩዘርኔም ባዶ የመሆንና ከሎጊን በኋላ ከlocalStorage የመታወስ ባህሪም እንደተጠበቀ ነው።
 <!DOCTYPE html>
 <html lang="am">
 <head>
@@ -211,7 +211,7 @@ input:focus,textarea:focus{outline:none;border-color:#38bdf8}
   <div class="login-card">
     <h2 class="login-brand">🎱 ፕሮ ቢንጎ</h2>
     <div class="login-help-row">
-      <a class="contact-badge" href="https://t.me/fbirsh" data-tg-user="fbirsh" title="ቴሌግራም እርዳታ: @fbirsh">✈️ Help</a>
+      <a class="contact-badge" href="https://t.me/birshf" data-tg-user="birshf" title="ቴሌግራም እርዳታ: @birshf">✈️ Help</a>
       <a class="contact-badge" href="tel:+251977741816" title="ስልክ ይደውሉ">📞 0977741816</a>
     </div>
     <input type="text" id="entryUserIdInput" placeholder="User ID ያስገቡ" autocomplete="off" style="width:100%;text-align:center;font-size:1.05rem;font-weight:700;margin-bottom:8px;text-transform:uppercase">
@@ -241,7 +241,7 @@ input:focus,textarea:focus{outline:none;border-color:#38bdf8}
 <header>
   <div class="brand-wrap">
     <h1 id="brandTitle" title="ለአድሚን ፓነል 3 ጊዜ ይንኩ (Shortcut: F9 ወይም Alt+A)">🎱 ፕሮ ቢንጎ</h1>
-    <a class="contact-badge tg-icon-only" href="https://t.me/fbirsh" data-tg-user="fbirsh" aria-label="Telegram @fbirsh" title="ቴሌግራም: @fbirsh">✈️</a>
+    <a class="contact-badge tg-icon-only" href="https://t.me/birshf" data-tg-user="birshf" aria-label="Telegram @birshf" title="ቴሌግራም: @birshf">✈️</a>
     <span class="contact-badge" title="በረጅሙ ተጭነው ኮፒ ያድርጉ">📞 0977741816</span>
   </div>
   <div class="header-right">
@@ -616,7 +616,7 @@ input:focus,textarea:focus{outline:none;border-color:#38bdf8}
       </div>
       <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <input type="text" id="tgReportTargetInput" placeholder="የቴሌግራም ቁጥር ወይም @username ያስገቡ (ለምሳሌ: @fbirsh ወይም 0977741816)" autocomplete="off" style="flex:1;min-width:210px">
+          <input type="text" id="tgReportTargetInput" placeholder="የቴሌግራም ቁጥር ወይም @username ያስገቡ (ለምሳሌ: @birshf ወይም 0977741816)" autocomplete="off" style="flex:1;min-width:210px">
           <button type="button" class="btn-draw" id="sendTgReportBtn">📱 ወደ ቴሌግራም ላክ</button>
         </div>
         <div class="muted" style="font-size:.75rem">ከዚህ በፊት የተጠቀሙበት ቁጥር/ዩዘርኔም በራስ-ሰር ይቀመጣል።</div>
@@ -626,12 +626,12 @@ input:focus,textarea:focus{outline:none;border-color:#38bdf8}
   </div>
 </div>
 
-<footer class="app-footer">© ፎቶ ብርሽ 2026 • <a href="https://t.me/fbirsh" data-tg-user="fbirsh">✈️ @fbirsh</a> • <span style="user-select:text;-webkit-user-select:text">📞 0977741816</span></footer>
+<footer class="app-footer">© ፎቶ ብርሽ 2026 • <a href="https://t.me/birshf" data-tg-user="birshf">✈️ @birshf</a> • <span style="user-select:text;-webkit-user-select:text">📞 0977741816</span></footer>
 </div>
 
 <script>
 function openTelegramUsername(username){
- const clean=String(username||"fbirsh").trim().replace(/^@/,"")||"fbirsh";
+ const clean=String(username||"birshf").trim().replace(/^@/,"")||"birshf";
  const webUrl=`https://t.me/${encodeURIComponent(clean)}`;
  try{
   if(window.AndroidBridge && typeof window.AndroidBridge.openTelegram==="function"){
@@ -644,7 +644,7 @@ function openTelegramUsername(username){
 
 document.querySelectorAll('a[data-tg-user]').forEach(a=>{
  a.addEventListener("click",e=>{
-  const user=a.dataset.tgUser||"fbirsh";
+  const user=a.dataset.tgUser||"birshf";
   if(window.AndroidBridge && typeof window.AndroidBridge.openTelegram==="function"){
    e.preventDefault();
    openTelegramUsername(user);
