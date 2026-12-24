@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="am">
 <head>
@@ -21,6 +22,7 @@ body.desktop-mode .stat-cards{grid-template-columns:repeat(2,1fr)}
 .login-card{width:100%;max-width:400px;background:#1e293b;border:2px solid #38bdf8;border-radius:16px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.65);text-align:center}
 .login-brand{font-size:1.55rem;font-weight:800;color:#facc15;margin:0 0 6px}
 .login-sub{color:#cbd5e1;font-size:.86rem;margin:0 0 12px;line-height:1.4}
+.login-help-row{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .login-pin-display{background:#0f172a;border:2px solid #475569;border-radius:10px;padding:10px 14px;font-size:1.45rem;letter-spacing:8px;color:#38bdf8;font-weight:800;min-height:48px;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
 .login-keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .login-key{background:#334155;color:#f8fafc;border:1px solid #475569;border-radius:10px;padding:12px 6px;font-size:1.15rem;font-weight:800;cursor:pointer}
@@ -208,7 +210,10 @@ input:focus,textarea:focus{outline:none;border-color:#38bdf8}
 <div class="login-gate" id="loginGate">
   <div class="login-card">
     <h2 class="login-brand">🎱 ፕሮ ቢንጎ</h2>
-    <p class="login-sub">በ <b>User ID</b> እና <b>PIN</b> ይግቡ (መነሻ: <b>USER1</b> / <b>1234</b>)</p>
+    <div class="login-help-row">
+      <a class="contact-badge" href="https://t.me/fbirsh" data-tg-user="fbirsh" title="ቴሌግራም እርዳታ: @fbirsh">✈️ Help</a>
+      <a class="contact-badge" href="tel:+251977741816" title="ስልክ ይደውሉ">📞 0977741816</a>
+    </div>
     <input type="text" id="entryUserIdInput" placeholder="User ID (ለምሳሌ: USER1)" autocomplete="off" style="width:100%;text-align:center;font-size:1.05rem;font-weight:700;margin-bottom:8px;text-transform:uppercase">
     <input type="password" id="entryPinInput" inputmode="numeric" maxlength="12" placeholder="PIN (••••)" autocomplete="off" style="width:100%;text-align:center;font-size:1.2rem;letter-spacing:6px;margin-bottom:8px">
     <div class="login-pin-display" id="entryPinDots">••••</div>
@@ -236,7 +241,7 @@ input:focus,textarea:focus{outline:none;border-color:#38bdf8}
 <header>
   <div class="brand-wrap">
     <h1 id="brandTitle" title="ለአድሚን ፓነል 3 ጊዜ ይንኩ (Shortcut: F9 ወይም Alt+A)">🎱 ፕሮ ቢንጎ</h1>
-    <a class="contact-badge tg-icon-only" href="https://t.me/birsh" data-tg-user="birsh" aria-label="Telegram @birsh" title="ቴሌግራም: @birsh">✈️</a>
+    <a class="contact-badge tg-icon-only" href="https://t.me/fbirsh" data-tg-user="fbirsh" aria-label="Telegram @fbirsh" title="ቴሌግራም: @fbirsh">✈️</a>
     <span class="contact-badge" title="በረጅሙ ተጭነው ኮፒ ያድርጉ">📞 0977741816</span>
   </div>
   <div class="header-right">
@@ -358,7 +363,7 @@ input:focus,textarea:focus{outline:none;border-color:#38bdf8}
     <div class="admin-card">
       <div class="admin-card-title">
         <span>👥 የተመዘገቡ ደንበኞች ዝርዝር</span>
-        <span class="muted" style="font-size:.78rem;font-weight:600">ለመምረጥ ረድፉን ይንኩ</span>
+        <span class="muted" style="font-size:.78rem;font-weight:600">ለመምረጥ ረድፉን ይንኩ (ከADMIN ውጭ ሁሉም ኤዲት/ዲሊት ይሆናሉ)</span>
       </div>
       <div class="users-table-wrap">
         <table class="users-table">
@@ -611,7 +616,7 @@ input:focus,textarea:focus{outline:none;border-color:#38bdf8}
       </div>
       <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <input type="text" id="tgReportTargetInput" placeholder="የቴሌግራም ቁጥር ወይም @username ያስገቡ (ለምሳሌ: @birsh ወይም 0977741816)" autocomplete="off" style="flex:1;min-width:210px">
+          <input type="text" id="tgReportTargetInput" placeholder="የቴሌግራም ቁጥር ወይም @username ያስገቡ (ለምሳሌ: @fbirsh ወይም 0977741816)" autocomplete="off" style="flex:1;min-width:210px">
           <button type="button" class="btn-draw" id="sendTgReportBtn">📱 ወደ ቴሌግራም ላክ</button>
         </div>
         <div class="muted" style="font-size:.75rem">ከዚህ በፊት የተጠቀሙበት ቁጥር/ዩዘርኔም በራስ-ሰር ይቀመጣል።</div>
@@ -621,12 +626,12 @@ input:focus,textarea:focus{outline:none;border-color:#38bdf8}
   </div>
 </div>
 
-<footer class="app-footer">© ፎቶ ብርሽ 2026 • <a href="https://t.me/birsh" data-tg-user="birsh">✈️ @birsh</a> • <span style="user-select:text;-webkit-user-select:text">📞 0977741816</span></footer>
+<footer class="app-footer">© ፎቶ ብርሽ 2026 • <a href="https://t.me/fbirsh" data-tg-user="fbirsh">✈️ @fbirsh</a> • <span style="user-select:text;-webkit-user-select:text">📞 0977741816</span></footer>
 </div>
 
 <script>
 function openTelegramUsername(username){
- const clean=String(username||"birsh").trim().replace(/^@/,"")||"birsh";
+ const clean=String(username||"fbirsh").trim().replace(/^@/,"")||"fbirsh";
  const webUrl=`https://t.me/${encodeURIComponent(clean)}`;
  try{
   if(window.AndroidBridge && typeof window.AndroidBridge.openTelegram==="function"){
@@ -639,7 +644,7 @@ function openTelegramUsername(username){
 
 document.querySelectorAll('a[data-tg-user]').forEach(a=>{
  a.addEventListener("click",e=>{
-  const user=a.dataset.tgUser||"birsh";
+  const user=a.dataset.tgUser||"fbirsh";
   if(window.AndroidBridge && typeof window.AndroidBridge.openTelegram==="function"){
    e.preventDefault();
    openTelegramUsername(user);
@@ -1449,8 +1454,15 @@ function renderCustomersTable(){
  const tbody=$("customersTableBody");if(!tbody)return;
  tbody.innerHTML=Object.keys(usersMap).sort().map(id=>{
   const rec=usersMap[id];
-  const canDelete=rec.userId!=="ADMIN"&&rec.userId!=="USER1"&&rec.userId!==currentUserId;
-  return `<tr class="${id===selectedAdminUserId?"selected-user":""}" onclick="selectAdminCustomer('${rec.userId}')"><td><b>${rec.userId}</b>${id===currentUserId?' <span class="muted">(ገባ)</span>':""}</td><td><code>${rec.pin||DEFAULT_PIN}</code></td><td><b style="color:#4ade80">${formatBirr(rec.credit)}</b></td><td>${rec.playedGames}</td><td>${formatBirr(rec.spentBirr)}</td><td style="display:flex;gap:6px;flex-wrap:wrap" onclick="event.stopPropagation()"><button type="button" class="btn-draw" onclick="openEditCustomer('${rec.userId}')" style="padding:4px 10px;font-size:.76rem">✏️ ኤዲት</button>${canDelete?`<button type="button" class="btn-reset" onclick="deleteCustomer('${rec.userId}')" style="padding:4px 10px;font-size:.76rem">ሰርዝ</button>`:""}</td></tr>`;
+  const isAdminAccount=rec.userId==="ADMIN";
+  const isActiveSessionUser=rec.userId===currentUserId;
+  const canDelete=!isAdminAccount && !isActiveSessionUser;
+  const deleteTitle=isAdminAccount
+   ?"ADMIN አይሰረዝም"
+   :isActiveSessionUser
+    ?"አሁን የገቡበት መለያ ነው (ለመሰረዝ ወደ ሌላ መለያ ይግቡ)"
+    :`${rec.userId}ን ሰርዝ`;
+  return `<tr class="${id===selectedAdminUserId?"selected-user":""}" onclick="selectAdminCustomer('${rec.userId}')"><td><b>${rec.userId}</b>${isActiveSessionUser?' <span class="muted">(ገባ)</span>':""}</td><td><code>${rec.pin||DEFAULT_PIN}</code></td><td><b style="color:#4ade80">${formatBirr(rec.credit)}</b></td><td>${rec.playedGames}</td><td>${formatBirr(rec.spentBirr)}</td><td style="display:flex;gap:6px;flex-wrap:wrap" onclick="event.stopPropagation()"><button type="button" class="btn-draw" onclick="openEditCustomer('${rec.userId}')" style="padding:4px 10px;font-size:.76rem">✏️ ኤዲት</button>${canDelete?`<button type="button" class="btn-reset" onclick="deleteCustomer('${rec.userId}')" title="${deleteTitle}" style="padding:4px 10px;font-size:.76rem">ሰርዝ</button>`:`<span class="muted" title="${deleteTitle}" style="font-size:.74rem;padding:4px 6px">${isAdminAccount?"ADMIN":"በአገልግሎት ላይ"}</span>`}</td></tr>`;
  }).join("");
 }
 
@@ -1537,7 +1549,7 @@ async function saveEditedCustomer(){
  if(isSupabaseConfigured()&&navigator.onLine){
   setSyncPill("","☁️ Sync...");
   try{
-   if(newId!==oldId && oldId!=="ADMIN" && oldId!=="USER1"){
+   if(newId!==oldId && oldId!=="ADMIN"){
     await sbDeleteCustomer(oldId).catch(()=>{});
     await remoteAccountDelete(oldId,prevAdminPinForRpc).catch(()=>{});
    }
@@ -1559,13 +1571,22 @@ async function saveEditedCustomer(){
 
 function selectAdminCustomer(userId){const id=normalizeUserId(userId);if(!usersMap[id])return;selectedAdminUserId=id;updateCreditUI();}
 function deleteCustomer(userId){
- if(!adminUnlocked)return;const id=normalizeUserId(userId);if(id==="ADMIN"||id==="USER1"||id===currentUserId)return;
+ if(!adminUnlocked)return;const id=normalizeUserId(userId);
+ if(id==="ADMIN"){
+  if($("topupStatusText")){$("topupStatusText").style.color="#fca5a5";$("topupStatusText").textContent="⛔ ADMIN መለያ አይሰረዝም።";}
+  return;
+ }
+ if(id===currentUserId){
+  if($("topupStatusText")){$("topupStatusText").style.color="#fde68a";$("topupStatusText").textContent=`⚠️ ${id} አሁን የገቡበት መለያ ነው፤ ለመሰረዝ መጀመሪያ ወደ ሌላ መለያ ይግቡ።`;}
+  return;
+ }
  if(editingCustomerId===id)closeEditCustomer();
  delete usersMap[id];if(selectedAdminUserId===id)selectedAdminUserId=currentUserId;
  writeValue(STORAGE_KEY_USERS,JSON.stringify(usersMap));
  sbDeleteCustomer(id).catch(()=>setSyncPill("err","☁️ Offline ሞድ"));
  if(isSupabaseConfigured()&&navigator.onLine)remoteAccountDelete(id,getAdminPin()).catch(()=>setSyncPill("err","☁️ Account Sync Error"));
  updateCreditUI();
+ if($("topupStatusText")){$("topupStatusText").style.color="#86efac";$("topupStatusText").textContent=`🗑️ ${id} ተሰርዟል።`;}
 }
 
 function createOrUpdateCustomer(){
@@ -2104,3 +2125,4 @@ updateDesktopModeUI();updateUI();updateRegisteredUI();updateCreditUI();renderGam
 </script>
 </body>
 </html>
+
