@@ -214,7 +214,7 @@ input:focus,textarea:focus{outline:none;border-color:#38bdf8}
       <a class="contact-badge" href="https://t.me/fbirsh" data-tg-user="fbirsh" title="ቴሌግራም እርዳታ: @fbirsh">✈️ Help</a>
       <a class="contact-badge" href="tel:+251977741816" title="ስልክ ይደውሉ">📞 0977741816</a>
     </div>
-    <input type="text" id="entryUserIdInput" placeholder="User ID (ለምሳሌ: USER1)" autocomplete="off" style="width:100%;text-align:center;font-size:1.05rem;font-weight:700;margin-bottom:8px;text-transform:uppercase">
+    <input type="text" id="entryUserIdInput" placeholder="User ID ያስገቡ" autocomplete="off" style="width:100%;text-align:center;font-size:1.05rem;font-weight:700;margin-bottom:8px;text-transform:uppercase">
     <input type="password" id="entryPinInput" inputmode="numeric" maxlength="12" placeholder="PIN (••••)" autocomplete="off" style="width:100%;text-align:center;font-size:1.2rem;letter-spacing:6px;margin-bottom:8px">
     <div class="login-pin-display" id="entryPinDots">••••</div>
     <div class="login-keypad">
@@ -685,6 +685,7 @@ const DEFAULT_PIN="1234";
 const MAX_INVITED_PER_ROUND=2;
 const STORAGE_KEY_USERS="bingo_brsh_users_v1";
 const STORAGE_KEY_ACTIVE_USER="bingo_brsh_active_user_v1";
+const STORAGE_KEY_SAVED_LOGIN_USER="bingo_brsh_saved_login_user_v1";
 const STORAGE_KEY_SHOW_CREDIT="bingo_brsh_show_credit_v3";
 const STORAGE_KEY_SHOW_HISTORY="bingo_brsh_show_history_v3";
 const STORAGE_KEY_DESKTOP_MODE="bingo_brsh_desktop_mode_v1";
@@ -1115,6 +1116,8 @@ function canClearRegisteredCards(){
 
 function syncEntryPinDots(){const val=($("entryPinInput")?$("entryPinInput").value:"").trim();if($("entryPinDots"))$("entryPinDots").textContent=val.length?"●".repeat(Math.min(val.length,8)):"••••";}
 
+function getRememberedLoginUser(){return normalizeUserId(readValue(STORAGE_KEY_SAVED_LOGIN_USER,""));}
+
 function setAppLoggedIn(loggedIn){
  appLoggedIn=Boolean(loggedIn);
  const gate=$("loginGate"),shell=$("appShell");
@@ -1128,9 +1131,17 @@ function setAppLoggedIn(loggedIn){
   stopAuto();stopCurrentAudio(true);closeNoticePopup();setAdminPanelVisible(false);titleTapCount=0;
   if(titleTapTimer){clearTimeout(titleTapTimer);titleTapTimer=null;}
   gate.classList.remove("hidden");shell.classList.add("locked");
-  if($("entryUserIdInput")&&!$("entryUserIdInput").value)$("entryUserIdInput").value=currentUserId;
-  if($("entryPinInput")){$("entryPinInput").value="";syncEntryPinDots();setTimeout(()=>$("entryPinInput").focus(),50);}
+  const savedUser=getRememberedLoginUser();
+  if($("entryUserIdInput"))$("entryUserIdInput").value=savedUser;
+  if($("entryPinInput")){$("entryPinInput").value="";syncEntryPinDots();setTimeout(()=>(savedUser?$("entryPinInput"):$("entryUserIdInput")).focus(),50);}
  }
+}
+
+function completeSuccessfulLogin(uid){
+ currentUserId=uid;selectedAdminUserId=uid;
+ writeValue(STORAGE_KEY_ACTIVE_USER,currentUserId);
+ writeValue(STORAGE_KEY_SAVED_LOGIN_USER,currentUserId);
+ setAppLoggedIn(true);
 }
 
 async function submitEntryLogin(){
@@ -1141,9 +1152,7 @@ async function submitEntryLogin(){
  if(!uid||!pin){if(err)err.textContent="❌ User ID እና PIN ያስገቡ።";return;}
 
  if(rec && rec.pin===pin){
-  currentUserId=uid;selectedAdminUserId=uid;
-  writeValue(STORAGE_KEY_ACTIVE_USER,currentUserId);
-  setAppLoggedIn(true);
+  completeSuccessfulLogin(uid);
   return;
  }
 
@@ -1162,9 +1171,7 @@ async function submitEntryLogin(){
    if(!usersMap[uid])usersMap[uid]=createDefaultUserRecord(uid,pin,0);
    usersMap[uid].pin=pin;
    writeValue(STORAGE_KEY_USERS,JSON.stringify(usersMap));
-   currentUserId=uid;selectedAdminUserId=uid;
-   writeValue(STORAGE_KEY_ACTIVE_USER,currentUserId);
-   setAppLoggedIn(true);
+   completeSuccessfulLogin(uid);
    syncFromSupabase(false);
   }else if(err){
    err.textContent="❌ የተሳሳተ User ID ወይም PIN ነው።";
@@ -1531,6 +1538,7 @@ async function saveEditedCustomer(){
   if(currentUserId===oldId){
    currentUserId=newId;
    writeValue(STORAGE_KEY_ACTIVE_USER,currentUserId);
+   if(getRememberedLoginUser()===oldId)writeValue(STORAGE_KEY_SAVED_LOGIN_USER,newId);
    if($("activeUserPill"))$("activeUserPill").textContent=`👤 ${currentUserId}`;
   }
  }
@@ -1582,6 +1590,7 @@ function deleteCustomer(userId){
  }
  if(editingCustomerId===id)closeEditCustomer();
  delete usersMap[id];if(selectedAdminUserId===id)selectedAdminUserId=currentUserId;
+ if(getRememberedLoginUser()===id)writeValue(STORAGE_KEY_SAVED_LOGIN_USER,"");
  writeValue(STORAGE_KEY_USERS,JSON.stringify(usersMap));
  sbDeleteCustomer(id).catch(()=>setSyncPill("err","☁️ Offline ሞድ"));
  if(isSupabaseConfigured()&&navigator.onLine)remoteAccountDelete(id,getAdminPin()).catch(()=>setSyncPill("err","☁️ Account Sync Error"));
