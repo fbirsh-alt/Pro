@@ -2153,7 +2153,7 @@ if($("tgReportTargetInput")){
  $("tgReportTargetInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendTg();}});
 }
 
-/* Online Player Bridge (Isolated, safe) */
+/* Online Player Bridge (Integrated, safe) */
 function getOnlineRoomCode(){
  const inp=$("onlineRoomCodeInput");
  return String(inp?inp.value:"ROOM1").trim().toUpperCase()||"ROOM1";
@@ -2164,25 +2164,41 @@ function setOnlineBridgeStatus(msg,isErr=false){
  el.style.color=isErr?"#fca5a5":"#86efac";
  el.textContent=msg;
 }
+function escapeHtmlAttr(v){
+ return String(v??"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/'/g,"&#39;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
 async function onlineRest(path,opts={}){
- const res=await fetch(`${SUPABASE_URL}/rest/v1/${path}`,{headers:sbHeaders(),...opts});
- if(!res.ok){const t=await res.text().catch(()=>"");throw new Error(t||`HTTP ${res.status}`);}
- return res.status===204?null:res.json();
+ const res=await fetch(`${SUPABASE_URL}/rest/v1/${path}`,{
+  ...opts,
+  headers:{...sbHeaders(),...(opts.headers||{})}
+ });
+ if(!res.ok){
+  const t=await res.text().catch(()=>"");
+  throw new Error(t||`HTTP ${res.status}`);
+ }
+ if(res.status===204)return null;
+ const txt=await res.text().catch(()=>"");
+ return txt?JSON.parse(txt):null;
 }
 async function pushRoomStateToSupabase(){
+ if(!adminUnlocked){setOnlineBridgeStatus("⛔ መጀመሪያ አድሚን ይክፈቱ።",true);return;}
  if(!isSupabaseConfigured()||!navigator.onLine){setOnlineBridgeStatus("⚠️ ኢንተርኔት የለም።",true);return;}
  try{
   const roomCode=getOnlineRoomCode();
   const bet=getBetAmountValue()/getTotalGamesInSeries();
   const status=roundClosed?"closed":(called.length>0?"playing":"waiting");
-  await onlineRest(`bingo_rooms?room_code=eq.${encodeURIComponent(roomCode)}`,{
+  const updated=await onlineRest(`bingo_rooms?room_code=eq.${encodeURIComponent(roomCode)}`,{
    method:"PATCH",
    body:JSON.stringify({status,bet_amount:bet,called_numbers:called,updated_at:new Date().toISOString()})
   });
+  if(!Array.isArray(updated)||updated.length===0){
+   throw new Error(`ክፍል ${roomCode} በ bingo_rooms ውስጥ አልተገኘም።`);
+  }
   setOnlineBridgeStatus(`✅ ክፍል ${roomCode} ተዘምኗል (${called.length} ቁጥር)።`);
  }catch(e){setOnlineBridgeStatus("⚠️ ማዘምን አልተቻለም: "+e.message,true);}
 }
 async function pullOnlineCardsIntoGame(){
+ if(!adminUnlocked){setOnlineBridgeStatus("⛔ መጀመሪያ አድሚን ይክፈቱ።",true);return;}
  if(!isSupabaseConfigured()||!navigator.onLine){setOnlineBridgeStatus("⚠️ ኢንተርኔት የለም።",true);return;}
  try{
   const roomCode=getOnlineRoomCode();
@@ -2200,6 +2216,7 @@ async function pullOnlineCardsIntoGame(){
  }catch(e){setOnlineBridgeStatus("⚠️ ካርድ ማምጣት አልተቻለም: "+e.message,true);}
 }
 async function refreshOnlineAdminQueue(){
+ if(!adminUnlocked)return;
  const roomCode=getOnlineRoomCode();
  const depBox=$("onlineDepositsBox"),claimBox=$("onlineClaimsBox");
  if(!depBox||!claimBox||!isSupabaseConfigured()||!navigator.onLine)return;
@@ -2207,55 +2224,100 @@ async function refreshOnlineAdminQueue(){
   const deps=await onlineRest("bingo_telebirr_deposits?status=eq.pending&order=created_at.desc&limit=20");
   depBox.innerHTML=(deps&&deps.length)?deps.map(d=>`
    <div class="history-item">
-    <div><b>${d.phone_or_nick}</b> • ${Number(d.amount).toFixed(2)} ብር • Tx: <code>${d.telebirr_tx_id}</code></div>
+    <div><b>${escapeHtmlAttr(d.phone_or_nick)}</b> • ${Number(d.amount||0).toFixed(2)} ብር • Tx: <code>${escapeHtmlAttr(d.telebirr_tx_id)}</code></div>
     <div style="display:flex;gap:6px">
-     <button type="button" class="btn-primary" style="padding:3px 8px;font-size:.76rem" onclick="approveOnlineDeposit(${d.id})">አጽድቅ</button>
-     <button type="button" class="btn-reset" style="padding:3px 8px;font-size:.76rem" onclick="rejectOnlineDeposit(${d.id})">ውድቅ</button>
+     <button type="button" class="btn-primary dep-approve-btn" style="padding:3px 8px;font-size:.76rem" data-dep-id="${escapeHtmlAttr(d.id)}">አጽድቅ</button>
+     <button type="button" class="btn-reset dep-reject-btn" style="padding:3px 8px;font-size:.76rem" data-dep-id="${escapeHtmlAttr(d.id)}">ውድቅ</button>
     </div>
    </div>`).join(""):`<div class="muted">የሚጠበቅ የቴሌብር ጥያቄ የለም።</div>`;
 
   const claims=await onlineRest(`bingo_claims?room_code=eq.${encodeURIComponent(roomCode)}&status=eq.pending&order=created_at.desc&limit=20`);
   claimBox.innerHTML=(claims&&claims.length)?claims.map(c=>`
    <div class="history-item">
-    <div><b>${c.player_name}</b> • ካርድ <b>#${c.card_id}</b></div>
+    <div><b>${escapeHtmlAttr(c.player_name)}</b> • ካርድ <b>#${escapeHtmlAttr(c.card_id)}</b></div>
     <div style="display:flex;gap:6px">
-     <button type="button" class="btn-draw" style="padding:3px 8px;font-size:.76rem" onclick="inspectOnlineClaim(${c.id},${c.card_id})">ፈትሽ</button>
-     <button type="button" class="btn-primary" style="padding:3px 8px;font-size:.76rem" onclick="resolveOnlineClaim(${c.id},'approved')">አረጋግጥ</button>
-     <button type="button" class="btn-reset" style="padding:3px 8px;font-size:.76rem" onclick="resolveOnlineClaim(${c.id},'rejected')">ሰርዝ</button>
+     <button type="button" class="btn-draw claim-inspect-btn" style="padding:3px 8px;font-size:.76rem" data-claim-id="${escapeHtmlAttr(c.id)}" data-card-id="${escapeHtmlAttr(c.card_id)}">ፈትሽ</button>
+     <button type="button" class="btn-primary claim-resolve-btn" style="padding:3px 8px;font-size:.76rem" data-claim-id="${escapeHtmlAttr(c.id)}" data-status="approved">አረጋግጥ</button>
+     <button type="button" class="btn-reset claim-resolve-btn" style="padding:3px 8px;font-size:.76rem" data-claim-id="${escapeHtmlAttr(c.id)}" data-status="rejected">ሰርዝ</button>
     </div>
    </div>`).join(""):`<div class="muted">የሚጠበቅ Claim የለም።</div>`;
  }catch(e){setOnlineBridgeStatus("⚠️ Queue ማንበብ አልተቻለም: "+e.message,true);}
 }
-window.approveOnlineDeposit=async function(id){
+window.approveOnlineDeposit=async function(id,btnEl=null){
+ if(!adminUnlocked){setOnlineBridgeStatus("⛔ መጀመሪያ አድሚን ይክፈቱ።",true);return;}
+ if(btnEl)btnEl.disabled=true;
  try{
   const res=await fetch(`${SUPABASE_URL}/rest/v1/rpc/approve_telebirr_deposit`,{
    method:"POST",headers:sbHeaders(),body:JSON.stringify({p_deposit_id:id})
   });
-  if(!res.ok)throw new Error("RPC አልተሳካም");
+  if(!res.ok){
+   const detail=await res.text().catch(()=>"");
+   throw new Error(detail||`RPC HTTP ${res.status}`);
+  }
   setOnlineBridgeStatus(`✅ ክፍያ #${id} ጸድቋል።`);
-  refreshOnlineAdminQueue();
- }catch(e){setOnlineBridgeStatus("⚠️ ማጽደቅ አልተቻለም: "+e.message,true);}
+  await syncFromSupabase(false);
+  await refreshOnlineAdminQueue();
+ }catch(e){
+  setOnlineBridgeStatus("⚠️ ማጽደቅ አልተቻለም: "+e.message,true);
+  if(btnEl)btnEl.disabled=false;
+ }
 };
-window.rejectOnlineDeposit=async function(id){
+window.rejectOnlineDeposit=async function(id,btnEl=null){
+ if(!adminUnlocked){setOnlineBridgeStatus("⛔ መጀመሪያ አድሚን ይክፈቱ።",true);return;}
+ if(btnEl)btnEl.disabled=true;
  try{
-  await onlineRest(`bingo_telebirr_deposits?id=eq.${id}`,{method:"PATCH",body:JSON.stringify({status:"rejected"})});
+  const updated=await onlineRest(`bingo_telebirr_deposits?id=eq.${encodeURIComponent(id)}`,{
+   method:"PATCH",body:JSON.stringify({status:"rejected"})
+  });
+  if(!Array.isArray(updated)||updated.length===0){
+   throw new Error("ረድፉ አልተገኘም ወይም RLS አልፈቀደም።");
+  }
   setOnlineBridgeStatus(`🗑️ ክፍያ #${id} ውድቅ ተደርጓል።`);
-  refreshOnlineAdminQueue();
- }catch(e){setOnlineBridgeStatus("⚠️ ውድቅ ማድረግ አልተቻለም: "+e.message,true);}
+  await refreshOnlineAdminQueue();
+ }catch(e){
+  setOnlineBridgeStatus("⚠️ ውድቅ ማድረግ አልተቻለም: "+e.message,true);
+  if(btnEl)btnEl.disabled=false;
+ }
 };
 window.inspectOnlineClaim=function(id,cardId){
  if($("searchCardInput"))$("searchCardInput").value=cardId;
  syncSearchButtonState();
- renderSearchedCard(cardId,true);
+ renderSearchedCard(Number(cardId),true);
  setAdminPanelVisible(false);
 };
-window.resolveOnlineClaim=async function(id,status){
+window.resolveOnlineClaim=async function(id,status,btnEl=null){
+ if(!adminUnlocked){setOnlineBridgeStatus("⛔ መጀመሪያ አድሚን ይክፈቱ።",true);return;}
+ if(btnEl)btnEl.disabled=true;
  try{
-  await onlineRest(`bingo_claims?id=eq.${id}`,{method:"PATCH",body:JSON.stringify({status})});
+  const updated=await onlineRest(`bingo_claims?id=eq.${encodeURIComponent(id)}`,{
+   method:"PATCH",body:JSON.stringify({status})
+  });
+  if(!Array.isArray(updated)||updated.length===0){
+   throw new Error("Claim ረድፉ አልተገኘም ወይም RLS አልፈቀደም።");
+  }
   setOnlineBridgeStatus(`✅ Claim #${id} → ${status}`);
-  refreshOnlineAdminQueue();
- }catch(e){setOnlineBridgeStatus("⚠️ Claim ማዘምን አልተቻለም: "+e.message,true);}
+  await refreshOnlineAdminQueue();
+ }catch(e){
+  setOnlineBridgeStatus("⚠️ Claim ማዘምን አልተቻለም: "+e.message,true);
+  if(btnEl)btnEl.disabled=false;
+ }
 };
+if($("onlineDepositsBox")){
+ $("onlineDepositsBox").addEventListener("click",e=>{
+  const appBtn=e.target.closest(".dep-approve-btn");
+  if(appBtn){approveOnlineDeposit(appBtn.dataset.depId,appBtn);return;}
+  const rejBtn=e.target.closest(".dep-reject-btn");
+  if(rejBtn){rejectOnlineDeposit(rejBtn.dataset.depId,rejBtn);}
+ });
+}
+if($("onlineClaimsBox")){
+ $("onlineClaimsBox").addEventListener("click",e=>{
+  const insBtn=e.target.closest(".claim-inspect-btn");
+  if(insBtn){inspectOnlineClaim(insBtn.dataset.claimId,insBtn.dataset.cardId);return;}
+  const resBtn=e.target.closest(".claim-resolve-btn");
+  if(resBtn){resolveOnlineClaim(resBtn.dataset.claimId,resBtn.dataset.status,resBtn);}
+ });
+}
 if($("pushRoomStateBtn"))$("pushRoomStateBtn").addEventListener("click",()=>pushRoomStateToSupabase());
 if($("pullOnlineCardsBtn"))$("pullOnlineCardsBtn").addEventListener("click",()=>pullOnlineCardsIntoGame());
 if($("refreshOnlineQueueBtn"))$("refreshOnlineQueueBtn").addEventListener("click",refreshOnlineAdminQueue);
