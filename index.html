@@ -464,6 +464,29 @@ input:focus,textarea:focus{outline:none;border-color:#38bdf8}
         <textarea id="backupJsonArea" rows="2" placeholder="ባክአፕ ኮድ እዚህ ይታያል ወይም ለመመለስ እዚህ ይለጥፉ..." style="width:100%"></textarea>
       </div>
     </div>
+
+    <div class="admin-card" id="onlineBridgePanel" style="border:1px solid #38bdf8">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+        <h3 style="margin:0;color:#38bdf8;font-size:1rem">🌐 የኦንላይን ተጫዋቾች ድልድይ (Telebirr / Room / Claims)</h3>
+        <div class="row-form" style="margin:0">
+          <input type="text" id="onlineRoomCodeInput" value="ROOM1" style="width:110px;text-transform:uppercase">
+          <button type="button" class="btn-draw" id="pullOnlineCardsBtn" style="padding:6px 10px;font-size:.82rem">📥 ካርዶች አምጣ</button>
+          <button type="button" class="btn-primary" id="pushRoomStateBtn" style="padding:6px 10px;font-size:.82rem">📤 ክፍል አዘምን</button>
+          <button type="button" class="q-btn" id="refreshOnlineQueueBtn" style="padding:6px 10px;font-size:.82rem">🔄 አድስ</button>
+        </div>
+      </div>
+      <div class="admin-grid-2">
+        <div>
+          <div class="muted" style="margin-bottom:6px">💳 የቴሌብር ጥያቄዎች (Pending)</div>
+          <div id="onlineDepositsBox" class="history-log-list"><div class="muted">«አድስ» ይጫኑ ወይም ይጠብቁ...</div></div>
+        </div>
+        <div>
+          <div class="muted" style="margin-bottom:6px">🏆 የቢንጎ Claim ጥያቄዎች (Pending)</div>
+          <div id="onlineClaimsBox" class="history-log-list"><div class="muted">«አድስ» ይጫኑ ወይም ይጠብቁ...</div></div>
+        </div>
+      </div>
+      <div class="muted" id="onlineBridgeStatus" style="margin-top:8px;color:#86efac"></div>
+    </div>
   </div>
 </div>
 
@@ -1350,7 +1373,6 @@ function toggleCreditDisplay(){creditDisplayVisible=!creditDisplayVisible;writeV
 function updateHistoryVisibilityUI(){$("gameHistoryBody").style.display=historyDisplayVisible?"block":"none";$("toggleHistoryDisplayBtn").textContent=historyDisplayVisible?"ደብቅ":"አሳይ";}
 function toggleHistoryDisplay(){historyDisplayVisible=!historyDisplayVisible;writeValue(STORAGE_KEY_SHOW_HISTORY,historyDisplayVisible?"1":"0");updateHistoryVisibilityUI();}
 
-/* Admin-only focus toggle: when opened, ONLY #adminCreditBox is visible */
 function setAdminPanelVisible(v){
  adminPanelVisible=Boolean(v);
  const shell=$("appShell");
@@ -1364,6 +1386,7 @@ function setAdminPanelVisible(v){
    if($("adminLockSection"))$("adminLockSection").style.display="none";
    if($("adminTopupSection"))$("adminTopupSection").style.display="flex";
    renderCustomersTable();
+   if(typeof refreshOnlineAdminQueue==="function")refreshOnlineAdminQueue();
   }
   window.scrollTo({top:0,behavior:"instant"});
  }else{
@@ -1980,6 +2003,7 @@ async function unlockAdmin(){
  const entered=($("adminPinInput").value||"").trim();
  if(entered!==getAdminPin()){$("pinMsgText").textContent="❌ የተሳሳተ PIN";return;}
  adminUnlocked=true;$("appShell").classList.add("admin-focus");$("adminLockSection").style.display="none";$("adminTopupSection").style.display="flex";$("adminPinInput").value="";$("pinMsgText").textContent="";renderCustomersTable();
+ if(typeof refreshOnlineAdminQueue==="function")refreshOnlineAdminQueue();
  if(isSupabaseConfigured()&&navigator.onLine){
   try{
    for(const rec of Object.values(usersMap)){if(rec&&rec.userId&&rec.pin)await remoteAccountSave(rec.userId,rec.pin,entered);}
@@ -2128,9 +2152,117 @@ if($("tgReportTargetInput")){
  $("tgReportTargetInput").addEventListener("change",()=>{const v=String($("tgReportTargetInput").value||"").trim();if(v)writeValue(STORAGE_KEY_TG_REPORT_TARGET,v);});
  $("tgReportTargetInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendTg();}});
 }
+
+/* Online Player Bridge (Isolated, safe) */
+function getOnlineRoomCode(){
+ const inp=$("onlineRoomCodeInput");
+ return String(inp?inp.value:"ROOM1").trim().toUpperCase()||"ROOM1";
+}
+function setOnlineBridgeStatus(msg,isErr=false){
+ const el=$("onlineBridgeStatus");
+ if(!el)return;
+ el.style.color=isErr?"#fca5a5":"#86efac";
+ el.textContent=msg;
+}
+async function onlineRest(path,opts={}){
+ const res=await fetch(`${SUPABASE_URL}/rest/v1/${path}`,{headers:sbHeaders(),...opts});
+ if(!res.ok){const t=await res.text().catch(()=>"");throw new Error(t||`HTTP ${res.status}`);}
+ return res.status===204?null:res.json();
+}
+async function pushRoomStateToSupabase(){
+ if(!isSupabaseConfigured()||!navigator.onLine){setOnlineBridgeStatus("⚠️ ኢንተርኔት የለም።",true);return;}
+ try{
+  const roomCode=getOnlineRoomCode();
+  const bet=getBetAmountValue()/getTotalGamesInSeries();
+  const status=roundClosed?"closed":(called.length>0?"playing":"waiting");
+  await onlineRest(`bingo_rooms?room_code=eq.${encodeURIComponent(roomCode)}`,{
+   method:"PATCH",
+   body:JSON.stringify({status,bet_amount:bet,called_numbers:called,updated_at:new Date().toISOString()})
+  });
+  setOnlineBridgeStatus(`✅ ክፍል ${roomCode} ተዘምኗል (${called.length} ቁጥር)።`);
+ }catch(e){setOnlineBridgeStatus("⚠️ ማዘምን አልተቻለም: "+e.message,true);}
+}
+async function pullOnlineCardsIntoGame(){
+ if(!isSupabaseConfigured()||!navigator.onLine){setOnlineBridgeStatus("⚠️ ኢንተርኔት የለም።",true);return;}
+ try{
+  const roomCode=getOnlineRoomCode();
+  const rows=await onlineRest(`bingo_room_cards?room_code=eq.${encodeURIComponent(roomCode)}&select=card_id`);
+  if(Array.isArray(rows)){
+   rows.forEach(r=>{
+    const id=Number(r.card_id);
+    if(Number.isInteger(id)&&id>=1&&id<=400)registeredCards.add(id);
+   });
+   saveCardSets();
+   updateRegisteredUI();
+   setRegFeedback(`✅ ከ ${roomCode} ${rows.length} ካርዶች ተመሳስለዋል።`);
+   setOnlineBridgeStatus(`✅ ከ ${roomCode} ${rows.length} ካርዶች ገብተዋል።`);
+  }
+ }catch(e){setOnlineBridgeStatus("⚠️ ካርድ ማምጣት አልተቻለም: "+e.message,true);}
+}
+async function refreshOnlineAdminQueue(){
+ const roomCode=getOnlineRoomCode();
+ const depBox=$("onlineDepositsBox"),claimBox=$("onlineClaimsBox");
+ if(!depBox||!claimBox||!isSupabaseConfigured()||!navigator.onLine)return;
+ try{
+  const deps=await onlineRest("bingo_telebirr_deposits?status=eq.pending&order=created_at.desc&limit=20");
+  depBox.innerHTML=(deps&&deps.length)?deps.map(d=>`
+   <div class="history-item">
+    <div><b>${d.phone_or_nick}</b> • ${Number(d.amount).toFixed(2)} ብር • Tx: <code>${d.telebirr_tx_id}</code></div>
+    <div style="display:flex;gap:6px">
+     <button type="button" class="btn-primary" style="padding:3px 8px;font-size:.76rem" onclick="approveOnlineDeposit(${d.id})">አጽድቅ</button>
+     <button type="button" class="btn-reset" style="padding:3px 8px;font-size:.76rem" onclick="rejectOnlineDeposit(${d.id})">ውድቅ</button>
+    </div>
+   </div>`).join(""):`<div class="muted">የሚጠበቅ የቴሌብር ጥያቄ የለም።</div>`;
+
+  const claims=await onlineRest(`bingo_claims?room_code=eq.${encodeURIComponent(roomCode)}&status=eq.pending&order=created_at.desc&limit=20`);
+  claimBox.innerHTML=(claims&&claims.length)?claims.map(c=>`
+   <div class="history-item">
+    <div><b>${c.player_name}</b> • ካርድ <b>#${c.card_id}</b></div>
+    <div style="display:flex;gap:6px">
+     <button type="button" class="btn-draw" style="padding:3px 8px;font-size:.76rem" onclick="inspectOnlineClaim(${c.id},${c.card_id})">ፈትሽ</button>
+     <button type="button" class="btn-primary" style="padding:3px 8px;font-size:.76rem" onclick="resolveOnlineClaim(${c.id},'approved')">አረጋግጥ</button>
+     <button type="button" class="btn-reset" style="padding:3px 8px;font-size:.76rem" onclick="resolveOnlineClaim(${c.id},'rejected')">ሰርዝ</button>
+    </div>
+   </div>`).join(""):`<div class="muted">የሚጠበቅ Claim የለም።</div>`;
+ }catch(e){setOnlineBridgeStatus("⚠️ Queue ማንበብ አልተቻለም: "+e.message,true);}
+}
+window.approveOnlineDeposit=async function(id){
+ try{
+  const res=await fetch(`${SUPABASE_URL}/rest/v1/rpc/approve_telebirr_deposit`,{
+   method:"POST",headers:sbHeaders(),body:JSON.stringify({p_deposit_id:id})
+  });
+  if(!res.ok)throw new Error("RPC አልተሳካም");
+  setOnlineBridgeStatus(`✅ ክፍያ #${id} ጸድቋል።`);
+  refreshOnlineAdminQueue();
+ }catch(e){setOnlineBridgeStatus("⚠️ ማጽደቅ አልተቻለም: "+e.message,true);}
+};
+window.rejectOnlineDeposit=async function(id){
+ try{
+  await onlineRest(`bingo_telebirr_deposits?id=eq.${id}`,{method:"PATCH",body:JSON.stringify({status:"rejected"})});
+  setOnlineBridgeStatus(`🗑️ ክፍያ #${id} ውድቅ ተደርጓል።`);
+  refreshOnlineAdminQueue();
+ }catch(e){setOnlineBridgeStatus("⚠️ ውድቅ ማድረግ አልተቻለም: "+e.message,true);}
+};
+window.inspectOnlineClaim=function(id,cardId){
+ if($("searchCardInput"))$("searchCardInput").value=cardId;
+ syncSearchButtonState();
+ renderSearchedCard(cardId,true);
+ setAdminPanelVisible(false);
+};
+window.resolveOnlineClaim=async function(id,status){
+ try{
+  await onlineRest(`bingo_claims?id=eq.${id}`,{method:"PATCH",body:JSON.stringify({status})});
+  setOnlineBridgeStatus(`✅ Claim #${id} → ${status}`);
+  refreshOnlineAdminQueue();
+ }catch(e){setOnlineBridgeStatus("⚠️ Claim ማዘምን አልተቻለም: "+e.message,true);}
+};
+if($("pushRoomStateBtn"))$("pushRoomStateBtn").addEventListener("click",()=>pushRoomStateToSupabase());
+if($("pullOnlineCardsBtn"))$("pullOnlineCardsBtn").addEventListener("click",()=>pullOnlineCardsIntoGame());
+if($("refreshOnlineQueueBtn"))$("refreshOnlineQueueBtn").addEventListener("click",refreshOnlineAdminQueue);
+setInterval(()=>{try{if(appLoggedIn && adminUnlocked && adminPanelVisible)refreshOnlineAdminQueue();}catch(_e){}},6000);
+
 syncTgReportTargetUI();
 updateDesktopModeUI();updateUI();updateRegisteredUI();updateCreditUI();renderGameHistory();updateHistoryVisibilityUI();checkUrlForAdmin();syncStartButtonsState();syncSearchButtonState();setAppLoggedIn(false);
 </script>
 </body>
 </html>
-
