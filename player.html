@@ -1,3 +1,7 @@
+በ player.html ውስጥ የተጠየቁት ሁለት ለውጦች ተደርገዋል፦
+ * የ75 ቁጥሮች ሰሌዳ ተወግዶ የተጠሩት B01 - O75 በተጠሩበት ቅደም ተከተል (የመጨረሻው በቢጫ last እየደመቀ) እንዲታዩ ተቀይሯል።
+ * «የእኔ ካርድ» እይታ ከ 🎫 ካርድ ምረጥ (1 - 400) በፊት እንዲቀመጥ ተደርጓል።
+የተሻሻለው player.html
 <!DOCTYPE html>
 <html lang="am">
 <head>
@@ -15,12 +19,11 @@ body{margin:0;background:#0b1220;color:#f8fafc;padding:12px}
 .ball{font-size:3.2rem;font-weight:900;color:#facc15;line-height:1.1}
 .am{color:#38bdf8;font-size:1.15rem;margin-top:6px}
 button{border:0;border-radius:8px;padding:9px 13px;font-weight:800;cursor:pointer}
-.g{background:#22c55e;color:#052e16}.y{background:#facc15;color:#0f172a}.s{background:#334155;color:#f8fafc}
+.y{background:#facc15;color:#0f172a}.s{background:#334155;color:#f8fafc}
 input{background:#0b1220;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:8px 10px}
-.board75{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:10px}
-.n75{background:#0b1220;border:1px solid #334155;border-radius:6px;padding:6px 0;text-align:center;font-size:.82rem;font-weight:700}
-.n75.hit{background:#22c55e;color:#052e16}
-.n75.last{background:#facc15;color:#0f172a}
+.called-seq{display:flex;flex-wrap:wrap;gap:6px;max-height:120px;overflow:auto;background:#0b1220;padding:10px;border-radius:10px;border:1px solid #1e293b;margin-top:8px}
+.seq-chip{background:#22c55e;color:#052e16;font-weight:800;padding:5px 9px;border-radius:7px;font-size:.86rem}
+.seq-chip.last{background:#facc15;color:#0f172a;outline:2px solid #fff}
 table.bt{width:100%;border-collapse:collapse;margin-top:8px;text-align:center}
 table.bt th,table.bt td{border:1px solid #334155;padding:8px;font-weight:800}
 table.bt th{background:#1e293b;color:#facc15}
@@ -50,21 +53,25 @@ table.bt th{background:#1e293b;color:#facc15}
       <div class="ball" id="ballCode">--</div>
       <div class="am" id="ballAm">በመጠባበቅ ላይ...</div>
     </div>
-    <div class="muted" id="countText" style="margin-top:8px">ተጠርቷል: 0 / 75</div>
-    <div class="board75" id="board75"></div>
+    <div class="muted" id="countText" style="margin-top:10px">ተጠርቷል: 0 / 75</div>
+    <div class="called-seq" id="calledSeq"><span class="muted">የተጠራ ቁጥር የለም</span></div>
   </div>
 
   <div class="card">
     <div class="top">
-      <h3 style="margin:0;color:#facc15">🎫 ካርድ ምረጥ (1 - 400)</h3>
+      <h3 style="margin:0;color:#4ade80" id="myCardTitle">🃏 የእኔ ካርድ</h3>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <input id="nameInput" placeholder="ስምህ" style="width:120px">
         <button class="y" id="claimBtn" disabled>🏆 ቢንጎ (Claim)</button>
       </div>
     </div>
+    <div id="myCardBox"><div class="muted" style="margin-top:8px">ከታች ካርድ ይምረጡ።</div></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0;color:#facc15">🎫 ካርድ ምረጥ (1 - 400)</h3>
     <div class="muted" id="takenNote" style="margin-top:6px">ቀይ = የተያዘ • አረንጓዴ = የአንተ ካርድ</div>
     <div class="cards400" id="cards400"></div>
-    <div id="myCardBox"></div>
     <div class="muted" id="msg" style="margin-top:8px;color:#86efac"></div>
   </div>
 </div>
@@ -122,12 +129,14 @@ async function sb(path,opts={}){
 }
 
 function renderBoard(){
- const set=new Set(called),last=called[called.length-1];
+ const last=called[called.length-1];
  $("roomInfo").textContent=`ክፍል: ${roomCode} • ሁኔታ: ${roomStatus}`;
  $("ballCode").textContent=last?code(last):"--";
  $("ballAm").textContent=last?amCall(last):"በመጠባበቅ ላይ...";
  $("countText").textContent=`ተጠርቷል: ${called.length} / 75`;
- $("board75").innerHTML=Array.from({length:75},(_,i)=>i+1).map(n=>`<div class="n75 ${n===last?"last":set.has(n)?"hit":""}">${n}</div>`).join("");
+ $("calledSeq").innerHTML=called.length
+  ?called.map((n,i)=>`<span class="seq-chip ${i===called.length-1?"last":""}">${code(n)}</span>`).join("")
+  :`<span class="muted">የተጠራ ቁጥር የለም</span>`;
 }
 
 function renderCards(){
@@ -136,9 +145,14 @@ function renderCards(){
   return `<button class="cbtn ${isMine?"mine":isTaken?"taken":""}" data-id="${id}" ${isTaken?"disabled":""}>${id}</button>`;
  }).join("");
  $("claimBtn").disabled=!myCard;
- if(!myCard){$("myCardBox").innerHTML="";return;}
+ if(!myCard){
+  $("myCardTitle").textContent="🃏 የእኔ ካርድ";
+  $("myCardBox").innerHTML='<div class="muted" style="margin-top:8px">ከታች ካርድ ይምረጡ።</div>';
+  return;
+ }
+ $("myCardTitle").textContent=`🃏 የእኔ ካርድ #${myCard}`;
  const cols=cardGrid(myCard),set=new Set(called);
- let h=`<h4 style="margin:12px 0 4px;color:#4ade80">የእኔ ካርድ #${myCard}</h4><table class="bt"><tr><th>B</th><th>I</th><th>N</th><th>G</th><th>O</th></tr>`;
+ let h=`<table class="bt"><tr><th>B</th><th>I</th><th>N</th><th>G</th><th>O</th></tr>`;
  for(let r=0;r<5;r++){h+="<tr>";for(let c=0;c<5;c++){const v=cols[c][r];h+=v==="FREE"?`<td class="free">FREE</td>`:`<td class="${set.has(v)?"hit":""}">${v}</td>`;}h+="</tr>";}
  $("myCardBox").innerHTML=h+"</table>";
 }
@@ -186,3 +200,4 @@ setInterval(syncState,3000);
 </script>
 </body>
 </html>
+
