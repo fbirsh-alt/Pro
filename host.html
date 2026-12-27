@@ -210,6 +210,8 @@ let historyList=JSON.parse(localStorage.getItem(HOST_HIST_KEY)||"[]");
 
 let pool=[],called=[],started=false,closed=false,pausedByClaim=false,autoTimer=null,audioMap=new Map(),audio=null;
 let seenClaimIds=new Set(), pendingClaimsList=[];
+let roundId="R-"+Date.now();
+let supportsExtraRoomCols=true;
 let cards=new Set(JSON.parse(localStorage.getItem("pb_host_cards")||"[]"));
 
 const letter=n=>n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O";
@@ -251,7 +253,7 @@ $("hostLoginBtn").onclick=()=>{
  if(hostAccounts[u]){if(hostAccounts[u].pin!==pin){$("hostAuthMsg").textContent="⚠️ የተሳሳተ PIN ነው።";return;}}
  else{hostAccounts[u]={username:u,pin,created_at:new Date().toISOString()};localStorage.setItem(HOST_AUTH_KEY,JSON.stringify(hostAccounts));}
  hostSession={username:u};localStorage.setItem(HOST_SESSION_KEY,JSON.stringify(hostSession));
- $("hostPinInput").value="";renderHostAuth();loadClaims();loadWalletQueue();
+ $("hostPinInput").value="";renderHostAuth();syncOnlineCards(true);loadClaims();loadWalletQueue();
 };
 $("hostLogoutBtn").onclick=()=>{stopAuto(false);hostSession=null;localStorage.removeItem(HOST_SESSION_KEY);renderHostAuth();};
 
@@ -319,6 +321,29 @@ async function sbRpc(fn,args){
  const t=await r.text();return t?JSON.parse(t):null;
 }
 
+async function clearRoomCardsOnline(room){
+ await sb(`bingo_room_cards?room_code=eq.${encodeURIComponent(room)}`,{method:"DELETE"});
+}
+async function deleteSingleCardOnline(room,cardId){
+ await sb(`bingo_room_cards?room_code=eq.${encodeURIComponent(room)}&card_id=eq.${Number(cardId)}`,{method:"DELETE"});
+}
+async function upsertCardOnline(room,cardId){
+ await sb("bingo_room_cards",{method:"POST",body:JSON.stringify({room_code:room,card_id:Number(cardId),player_name:`HOST:${hostSession?.username||"host"}`})});
+}
+async function clearPendingClaimsOnline(room){
+ await sb(`bingo_claims?room_code=eq.${encodeURIComponent(room)}&status=eq.pending`,{method:"PATCH",body:JSON.stringify({status:"rejected"})});
+}
+
+async function syncOnlineCards(silent=false){
+ try{
+  const rows=await sb(`bingo_room_cards?room_code=eq.${encodeURIComponent(roomCode())}&select=card_id`);
+  const onlineIds=(rows||[]).map(x=>Number(x.card_id)).filter(id=>id>=1&&id<=400);
+  cards=new Set(onlineIds);
+  saveLocalCards();render();
+  if(!silent)alert(`✅ ${onlineIds.length} የኦንላይን ካርዶች ተመሳስለዋል`);
+ }catch(e){if(!silent)alert("ማምጣት አልተቻለም: "+e.message);}
+}
+
 function calcFinance(){
  const bet=Number($("betInput").value||0);
  const rounds=Math.max(1,Number($("roundsInput").value||1));
@@ -332,13 +357,26 @@ function calcFinance(){
 async function pushRoom(){
  const status=closed?"closed":(autoTimer?"playing":(pausedByClaim?"paused":(started?"playing":"waiting")));
  const bet=(Number($("betInput").value||0)/Math.max(1,Number($("roundsInput").value||1)));
- const payload={room_code:roomCode(),status,bet_amount:bet,called_numbers:called,updated_at:new Date().toISOString()};
- localStorage.setItem("pro_bingo_live_"+roomCode(),JSON.stringify({...payload,pattern:getPattern()}));
+ const basePayload={room_code:roomCode(),status,bet_amount:bet,called_numbers:called,updated_at:new Date().toISOString()};
+ const fullPayload={...basePayload,pattern:getPattern(),round_id:roundId};
+ localStorage.setItem("pro_bingo_live_"+roomCode(),JSON.stringify(fullPayload));
  try{
+  const payload=supportsExtraRoomCols?fullPayload:basePayload;
   const pat=await sb(`bingo_rooms?room_code=eq.${encodeURIComponent(roomCode())}`,{method:"PATCH",body:JSON.stringify(payload)});
   if(!Array.isArray(pat)||!pat.length)await sb("bingo_rooms",{method:"POST",body:JSON.stringify(payload)});
   $("syncPill").textContent="Sync: Live ✅";$("syncPill").className="pill ok";
- }catch(_){$("syncPill").textContent="Sync: Local";$("syncPill").className="pill";}
+ }catch(_){
+  if(supportsExtraRoomCols){
+   supportsExtraRoomCols=false;
+   try{
+    const pat=await sb(`bingo_rooms?room_code=eq.${encodeURIComponent(roomCode())}`,{method:"PATCH",body:JSON.stringify(basePayload)});
+    if(!Array.isArray(pat)||!pat.length)await sb("bingo_rooms",{method:"POST",body:JSON.stringify(basePayload)});
+    $("syncPill").textContent="Sync: Live ✅";$("syncPill").className="pill ok";
+    return;
+   }catch(__){}
+  }
+  $("syncPill").textContent="Sync: Local";$("syncPill").className="pill";
+ }
 }
 
 function render(){
@@ -382,7 +420,7 @@ async function drawOne(){
  called.push(n);
  playNumAudio(n);
  render();
- pushRoom();
+ await pushRoom();
  if(!pool.length)closeRound();
 }
 
@@ -396,9 +434,18 @@ function startAuto(){
 }
 function stopAuto(byClaim=false){if(autoTimer){clearInterval(autoTimer);autoTimer=null;}if(byClaim)pausedByClaim=true;render();pushRoom();}
 function closeRound(){stopAuto(false);pausedByClaim=false;closed=true;started=false;render();pushRoom();}
-function resetAll(){stopAuto(false);pausedByClaim=false;seenClaimIds.clear();pool=shuffleArr(Array.from({length:75},(_,i)=>i+1));called=[];started=false;closed=false;render();pushRoom();}
+async function resetAll(){
+ stopAuto(false);pausedByClaim=false;seenClaimIds.clear();pendingClaimsList=[];
+ roundId="R-"+Date.now();
+ pool=shuffleArr(Array.from({length:75},(_,i)=>i+1));called=[];started=false;closed=false;
+ cards.clear();saveLocalCards();
+ try{await clearRoomCardsOnline(roomCode());}catch(_){}
+ try{await clearPendingClaimsOnline(roomCode());}catch(_){}
+ render();await pushRoom();await loadClaims();
+ $("audioNote").textContent="♻️ አዲስ ጨዋታ ተጀምሯል፤ የክፍሉ ካርዶች እና Pending Claim-ዎች ጸድተዋል።";
+}
 
-$("startRoundBtn").onclick=()=>{if(!cards.size){alert("መጀመሪያ ካርድ ይመዝግቡ");return;}closed=false;pausedByClaim=false;started=true;render();pushRoom();};
+$("startRoundBtn").onclick=()=>{if(!cards.size){alert("መጀመሪያ ካርድ ይመዝግቡ (ወይም ተጫዋቾች እንዲመርጡ ያድርጉ)");return;}closed=false;pausedByClaim=false;started=true;render();pushRoom();};
 $("autoBtn").onclick=startAuto;
 $("stopBtn").onclick=()=>stopAuto(false);
 $("drawBtn").onclick=drawOne;
@@ -408,9 +455,26 @@ $("resetBtn").onclick=resetAll;
 $("resumeAfterClaimBtn").onclick=()=>{if(started&&!closed)startAuto();};
 $("patternSelect").onchange=pushRoom;
 
-$("regBtn").onclick=()=>{const id=Number($("regInput").value);if(id>=1&&id<=400){cards.add(id);saveLocalCards();$("regInput").value="";render();}};
-$("clearCardsBtn").onclick=()=>{cards.clear();saveLocalCards();render();};
-$("regTags").onclick=e=>{const t=e.target.closest(".tag");if(!t)return;cards.delete(Number(t.dataset.id));saveLocalCards();render();};
+$("regBtn").onclick=async()=>{
+ const id=Number($("regInput").value);
+ if(!(id>=1&&id<=400))return;
+ cards.add(id);saveLocalCards();$("regInput").value="";render();
+ try{await upsertCardOnline(roomCode(),id);}catch(e){alert("ኦንላይን መመዝገብ አልተቻለም: "+e.message);}
+};
+$("clearCardsBtn").onclick=async()=>{
+ if(!confirm(`የ${roomCode()} ካርዶችን በሙሉ ከSupabase ማጽዳት እርግጠኛ ነዎት?`))return;
+ cards.clear();saveLocalCards();render();
+ try{
+  await clearRoomCardsOnline(roomCode());
+  $("audioNote").textContent="🧹 ሁሉም የክፍሉ ካርዶች ከSupabase ጸድተዋል።";
+ }catch(e){alert("ማጽዳት አልተቻለም: "+e.message);}
+};
+$("regTags").onclick=async e=>{
+ const t=e.target.closest(".tag");if(!t)return;
+ const id=Number(t.dataset.id);
+ cards.delete(id);saveLocalCards();render();
+ try{await deleteSingleCardOnline(roomCode(),id);}catch(e){alert("መሰረዝ አልተቻለም: "+e.message);}
+};
 $("betInput").oninput=$("roundsInput").oninput=$("commInput").oninput=render;
 
 $("checkBtn").onclick=()=>{
@@ -427,14 +491,7 @@ $("checkBtn").onclick=()=>{
 $("pickAudioBtn").onclick=()=>$("audioPicker").click();
 $("audioPicker").onchange=e=>{audioMap.clear();for(const f of e.target.files)audioMap.set(f.name.toLowerCase(),URL.createObjectURL(f));$("audioNote").textContent=`✅ ${audioMap.size} MP3 ተመርጠዋል`;};
 $("openPlayerBtn").onclick=()=>window.open(`player.html?room=${encodeURIComponent(roomCode())}`,"_blank");
-
-$("pullOnlineBtn").onclick=async()=>{
- try{
-  const rows=await sb(`bingo_room_cards?room_code=eq.${encodeURIComponent(roomCode())}&select=card_id`);
-  (rows||[]).forEach(x=>{if(x.card_id>=1&&x.card_id<=400)cards.add(Number(x.card_id));});
-  saveLocalCards();render();alert(`✅ ${rows.length} የኦንላይን ካርዶች ገብተዋል`);
- }catch(e){alert("ማምጣት አልተቻለም: "+e.message);}
-};
+$("pullOnlineBtn").onclick=()=>syncOnlineCards(false);
 
 async function loadClaims(){
  if(!isHostAuthed())return;
@@ -468,22 +525,26 @@ async function loadClaims(){
 
 window.resolveClaim=async(id,status,label)=>{
  if(!isHostAuthed())return;
- await sb(`bingo_claims?id=eq.${encodeURIComponent(id)}`,{method:"PATCH",body:JSON.stringify({status})});
- if(status==="approved"){addHistory(label,calcFinance().derashAmt);closeRound();}
- else{pausedByClaim=false;render();pushRoom();}
- loadClaims();
+ try{
+  await sb(`bingo_claims?id=eq.${encodeURIComponent(id)}`,{method:"PATCH",body:JSON.stringify({status})});
+  if(status==="approved"){addHistory(label,calcFinance().derashAmt);closeRound();}
+  else{pausedByClaim=false;render();await pushRoom();}
+  await loadClaims();
+ }catch(e){alert("Claim ማዘመን አልተቻለም: "+e.message);}
 };
 
 $("splitWinBtn").onclick=async()=>{
  if(!isHostAuthed()||!pendingClaimsList.length)return;
- const valid=pendingClaimsList.filter(c=>checkCard(Number(c.card_id)).wins.length>0);
- const targets=valid.length?valid:pendingClaimsList;
- const share=calcFinance().derashAmt/targets.length;
- for(const c of targets){
-  await sb(`bingo_claims?id=eq.${encodeURIComponent(c.id)}`,{method:"PATCH",body:JSON.stringify({status:"approved"})});
- }
- addHistory(`${targets.length} ተደራራቢ አሸናፊዎች (እያንዳንዳቸው ${share.toFixed(2)})`,calcFinance().derashAmt);
- closeRound();loadClaims();
+ try{
+  const valid=pendingClaimsList.filter(c=>checkCard(Number(c.card_id)).wins.length>0);
+  const targets=valid.length?valid:pendingClaimsList;
+  const share=calcFinance().derashAmt/targets.length;
+  for(const c of targets){
+   await sb(`bingo_claims?id=eq.${encodeURIComponent(c.id)}`,{method:"PATCH",body:JSON.stringify({status:"approved"})});
+  }
+  addHistory(`${targets.length} ተደራራቢ አሸናፊዎች (እያንዳንዳቸው ${share.toFixed(2)})`,calcFinance().derashAmt);
+  closeRound();await loadClaims();
+ }catch(e){alert("Split ማጽደቅ አልተቻለም: "+e.message);}
 };
 $("refreshClaimsBtn").onclick=loadClaims;
 
@@ -513,7 +574,7 @@ window.resolveWalletTx=async(id,action)=>{
 };
 $("refreshWalletBtn").onclick=loadWalletQueue;
 
-renderHostAuth();renderHistory();render();pushRoom();loadClaims();loadWalletQueue();
+renderHostAuth();renderHistory();render();pushRoom();syncOnlineCards(true);loadClaims();loadWalletQueue();
 setInterval(()=>{loadClaims();loadWalletQueue();},3000);
 </script>
 </body>

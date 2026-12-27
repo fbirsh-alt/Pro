@@ -55,7 +55,7 @@ table.bt th{background:#1e293b;color:#facc15}
       <button class="b" id="autoDaubBtn">⚡ Auto-Daub: በርቷል</button>
       <button class="s" id="soundBtn">🔊 ድምፅ: በርቷል</button>
       <button class="s" id="refreshBtn">🔄 አድስ</button>
-      <button class="o" id="resetBoardBtn">↺ ሰሌዳ አጽዳ</button>
+      <button class="o" id="resetBoardBtn">↺ እይታ አጽዳ</button>
     </div>
   </div>
 
@@ -135,9 +135,9 @@ const TENS=["","አስር","ሃያ","ሰላሳ","አርባ","ሃምሳ","ስል�
 const $=id=>document.getElementById(id);
 
 const roomCode=(new URLSearchParams(location.search).get("room")||"ROOM1").toUpperCase();
-let soundOn=true,autoDaub=true,lastCalledLen=0,lastStatus="",called=[],roomStatus="waiting",betAmount=0,roomPattern="line1";
-let taken=new Set(),myCards=new Set(),manualMarks=new Set(),claimSentMap=new Map(),txStatusMap=new Map();
-let audio=null,lastClaimIdSeen="";
+let soundOn=true,autoDaub=true,lastCalledLen=0,lastStatus="",called=[],roomStatus="waiting",betAmount=0,roomPattern="line1",roomRoundId="";
+let taken=new Set(),myCards=new Set(),manualMarks=new Set(),claimSentMap=new Map(),txStatusMap=new Map(),claimStatusMap=new Map();
+let audio=null,boardClearedLocally=false,pendingCardOps=new Set();
 
 let users=JSON.parse(localStorage.getItem("pb_users_v1")||"{}");
 let session=JSON.parse(localStorage.getItem("pb_session_v1")||"null");
@@ -153,6 +153,7 @@ function showNotice(text,kind="info"){const el=$("liveNotice");el.className="not
 function setMsg(t,ok=true){$("msg").className="muted "+(ok?"ok":"warn");$("msg").textContent=t;showNotice(t,ok?"ok":"warn");}
 function saveAuth(){localStorage.setItem("pb_users_v1",JSON.stringify(users));localStorage.setItem("pb_session_v1",JSON.stringify(session));localStorage.setItem("pb_txs_v1",JSON.stringify(txs));}
 function currentUser(){return session&&users[session.phone]?users[session.phone]:null;}
+const playerLabel=u=>`${u.name} (${u.phone})`;
 
 function renderAuth(){
  const u=currentUser();
@@ -175,7 +176,7 @@ $("authSubmitBtn").onclick=()=>{
  if(!phone||!/^\d{4}$/.test(pin)){setMsg("ስልክ እና 4-አሃዝ PIN ያስገቡ።",false);return;}
  if(users[phone]){if(users[phone].pin!==pin){setMsg("የተሳሳተ PIN ነው።",false);return;}}
  else{users[phone]={name,phone,pin,balance:0};}
- session={phone};saveAuth();renderAuth();renderCards();syncWallet();setMsg("በተሳካ ሁኔታ ገብተዋል።");
+ session={phone};saveAuth();renderAuth();syncState();setMsg("በተሳካ ሁኔታ ገብተዋል።");
 };
 $("logoutBtn").onclick=()=>{session=null;myCards.clear();saveAuth();renderAuth();renderCards();showNotice("ወጥተዋል።","info");};
 
@@ -232,6 +233,20 @@ async function syncWallet(){
  }catch(_){}
 }
 
+async function syncClaimStatus(){
+ const u=currentUser();if(!u)return;
+ try{
+  const rows=await sb(`bingo_claims?room_code=eq.${encodeURIComponent(roomCode)}&player_name=eq.${encodeURIComponent(playerLabel(u))}&order=created_at.desc&limit=10`);
+  (rows||[]).forEach(c=>{
+   const prev=claimStatusMap.get(String(c.id));
+   if(prev && prev!==c.status && c.status!=="pending"){
+    showNotice(c.status==="approved"?`🏆 ቢንጎ Claim ለካርድ #${c.card_id} ጸድቋል!`:`❌ Claim ለካርድ #${c.card_id} ውድቅ ተደርጓል።`,c.status==="approved"?"ok":"warn");
+   }
+   claimStatusMap.set(String(c.id),c.status);
+  });
+ }catch(_){}
+}
+
 function beep(){try{const C=window.AudioContext||window.webkitAudioContext,ctx=new C(),o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=740;g.gain.value=0.06;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.15);}catch(_){}}
 function playNum(n){if(!soundOn)return;const src=`./audio/${String(n).padStart(2,"0")}.mp3`;if(audio){try{audio.pause();}catch(_){}}audio=new Audio(src);audio.play().catch(()=>beep());}
 
@@ -264,13 +279,14 @@ function checkCardWin(id){
 }
 
 function renderBoard(){
- const last=called[called.length-1];
+ const shownCalled=boardClearedLocally?[]:called;
+ const last=shownCalled[shownCalled.length-1];
  const stText=roomStatus==="closed"?"ቢንጎ ዘግተሃል":roomStatus==="paused"?"ቆሟል (Claim)":roomStatus;
  $("roomInfo").textContent=`ክፍል: ${roomCode} • ሁኔታ: ${stText} • ቅርጽ: ${patLabel(roomPattern)} • መደብ: ${Number(betAmount||0).toFixed(2)} ብር`;
  $("ballCode").textContent=last?code(last):"--";
  $("ballAm").textContent=last?amCall(last):(roomStatus==="closed"?"ቢንጎ ዘግተሃል":"በመጠባበቅ ላይ...");
- $("countText").textContent=`ተጠርቷል: ${called.length} / 75`;
- $("calledSeq").innerHTML=called.length?called.map((n,i)=>`<span class="seq-chip ${i===called.length-1?"last":""}">${code(n)}</span>`).join(""):`<span class="muted">የተጠራ ቁጥር የለም</span>`;
+ $("countText").textContent=`ተጠርቷል: ${shownCalled.length} / 75`;
+ $("calledSeq").innerHTML=shownCalled.length?shownCalled.map((n,i)=>`<span class="seq-chip ${i===shownCalled.length-1?"last":""}">${code(n)}</span>`).join(""):`<span class="muted">የተጠራ ቁጥር የለም</span>`;
 }
 
 function renderCards(){
@@ -279,18 +295,18 @@ function renderCards(){
  const ids=Array.from({length:400},(_,i)=>i+1).filter(id=>!query||String(id).includes(query));
  $("cardSearchResult").textContent=query?`${ids.length} ካርዶች ተገኝተዋል (ፍለጋ: ${query})`:"400 ካርዶች ይታያሉ።";
  $("cards400").innerHTML=ids.map(id=>{
-  const isMine=myCards.has(id),isTaken=!isMine&&taken.has(id);
-  return `<button class="cbtn ${isMine?"mine":isTaken?"taken":""}" data-id="${id}" ${isTaken||!u||roomStatus==="closed"?"disabled":""}>${id}</button>`;
+  const isMine=myCards.has(id),isTaken=!isMine&&taken.has(id),busy=pendingCardOps.has(id);
+  return `<button class="cbtn ${isMine?"mine":isTaken?"taken":""}" data-id="${id}" ${isTaken||!u||roomStatus==="closed"||busy?"disabled":""}>${id}</button>`;
  }).join("");
  $("myCardTitle").textContent=`🃏 የእኔ ካርዶች (${myCards.size})`;
  if(!myCards.size){$("myCardBox").innerHTML='<div class="muted">ከታች ካርድ ይምረጡ።</div>';return;}
- const set=new Set(called);
+ const set=new Set(boardClearedLocally?[]:called);
  $("myCardBox").innerHTML=[...myCards].sort((a,b)=>a-b).map(id=>{
   const cols=cardGrid(id),isWin=checkCardWin(id);
   const already=claimSentMap.get(id)===called.length;
   let h=`<div class="mc-box"><div class="top" style="margin-bottom:4px"><b>ካርድ #${id} ${isWin?"<span style='color:#4ade80'>🏆 ቢንጎ!</span>":""}</b>
    <div style="display:flex;gap:5px">
-    <button class="r" style="padding:4px 8px;font-size:.75rem" onclick="removeMyCard(${id})" ${(roomStatus==="playing"&&called.length>0)?"disabled":""}>🗑</button>
+    <button class="r" style="padding:4px 8px;font-size:.75rem" onclick="removeMyCard(${id})" ${(roomStatus==="playing"&&called.length>0)||pendingCardOps.has(id)?"disabled":""}>🗑</button>
     <button class="y" style="padding:4px 8px;font-size:.75rem" onclick="sendClaim(${id})" ${(!u||roomStatus==="closed"||already)?"disabled":""}>🏆 Claim</button>
    </div></div><table class="bt"><tr><th>B</th><th>I</th><th>N</th><th>G</th><th>O</th></tr>`;
   for(let r=0;r<5;r++){
@@ -311,17 +327,21 @@ function renderCards(){
 
 window.toggleMark=(id,v)=>{if(autoDaub)return;const k=`${id}:${v}`;if(manualMarks.has(k))manualMarks.delete(k);else manualMarks.add(k);renderCards();};
 window.removeMyCard=async id=>{
- const u=currentUser();if(!u)return;
+ const u=currentUser();if(!u||pendingCardOps.has(id))return;
+ pendingCardOps.add(id);
  myCards.delete(id);taken.delete(id);renderCards();
- try{await sb(`bingo_room_cards?room_code=eq.${encodeURIComponent(roomCode)}&card_id=eq.${id}`,{method:"DELETE"});setMsg(`ካርድ #${id} ተወግዷል።`);}
- catch(err){setMsg("ማስወገድ አልተቻለም: "+err.message,false);}
+ try{
+  await sb(`bingo_room_cards?room_code=eq.${encodeURIComponent(roomCode)}&card_id=eq.${id}&player_name=eq.${encodeURIComponent(playerLabel(u))}`,{method:"DELETE"});
+  setMsg(`ካርድ #${id} ተወግዷል።`);
+ }catch(err){setMsg("ማስወገድ አልተቻለም: "+err.message,false);await syncState();}
+ finally{pendingCardOps.delete(id);renderCards();}
 };
 window.sendClaim=async id=>{
  const u=currentUser();if(!u)return;
  if(roomStatus==="closed"){showNotice("ቢንጎ ዘግተሃል","closed");return;}
  if(!checkCardWin(id)){setMsg(`ካርድ #${id} በ${patLabel(roomPattern)} ገና አላሸነፈም!`,false);return;}
  try{
-  await sb("bingo_claims",{method:"POST",body:JSON.stringify({room_code:roomCode,card_id:id,player_name:`${u.name} (${u.phone})`,status:"pending"})});
+  await sb("bingo_claims",{method:"POST",body:JSON.stringify({room_code:roomCode,card_id:id,player_name:playerLabel(u),status:"pending"})});
   claimSentMap.set(id,called.length);renderCards();setMsg(`Claim ለካርድ #${id} ተልኳል።`);
  }catch(err){setMsg("Claim መላክ አልተቻለም: "+err.message,false);}
 };
@@ -330,10 +350,31 @@ async function syncState(){
  const local=localStorage.getItem("pro_bingo_live_"+roomCode);
  if(local){try{const p=JSON.parse(local);roomStatus=p.status||roomStatus;called=p.called_numbers||called;betAmount=p.bet_amount??betAmount;if(p.pattern)roomPattern=p.pattern;}catch(_){}}
  try{
-  const rooms=await sb(`bingo_rooms?room_code=eq.${encodeURIComponent(roomCode)}&select=status,called_numbers,bet_amount`);
-  if(rooms&&rooms[0]){roomStatus=rooms[0].status;called=rooms[0].called_numbers||[];betAmount=rooms[0].bet_amount??betAmount;}
-  const rc=await sb(`bingo_room_cards?room_code=eq.${encodeURIComponent(roomCode)}&select=card_id`);
-  taken=new Set((rc||[]).map(x=>Number(x.card_id)));
+  const rooms=await sb(`bingo_rooms?room_code=eq.${encodeURIComponent(roomCode)}&select=*`);
+  if(rooms&&rooms[0]){
+   const r=rooms[0];
+   if(r.round_id && r.round_id!==roomRoundId){
+    roomRoundId=r.round_id;
+    claimSentMap.clear();manualMarks.clear();boardClearedLocally=false;lastCalledLen=0;
+   }
+   roomStatus=r.status;
+   const nextCalled=r.called_numbers||[];
+   if(nextCalled.length>called.length)boardClearedLocally=false;
+   called=nextCalled;
+   betAmount=r.bet_amount??betAmount;
+   if(r.pattern)roomPattern=r.pattern;
+  }
+  const rc=await sb(`bingo_room_cards?room_code=eq.${encodeURIComponent(roomCode)}&select=card_id,player_name`);
+  const u=currentUser();
+  const nextTaken=new Set(),nextMine=new Set();
+  (rc||[]).forEach(x=>{
+   const cid=Number(x.card_id);
+   if(!(cid>=1&&cid<=400))return;
+   if(u && x.player_name===playerLabel(u))nextMine.add(cid);
+   else nextTaken.add(cid);
+  });
+  pendingCardOps.forEach(cid=>{if(myCards.has(cid))nextMine.add(cid);else nextTaken.delete(cid);});
+  taken=nextTaken;myCards=nextMine;
  }catch(_){}
  if(roomStatus!==lastStatus){
   if(roomStatus==="closed")showNotice("ቢንጎ ዘግተሃል","closed");
@@ -343,7 +384,7 @@ async function syncState(){
  if(called.length>lastCalledLen){playNum(called[called.length-1]);}
  lastCalledLen=called.length;
  renderBoard();renderCards();
- await syncWallet();
+ await syncWallet();await syncClaimStatus();
 }
 
 $("cards400").onclick=async e=>{
@@ -351,16 +392,24 @@ $("cards400").onclick=async e=>{
  if(roomStatus==="closed"){showNotice("ቢንጎ ዘግተሃል","closed");return;}
  const b=e.target.closest(".cbtn");if(!b||b.disabled)return;
  const id=Number(b.dataset.id);
+ if(pendingCardOps.has(id))return;
  if(myCards.has(id)){removeMyCard(id);return;}
  if(betAmount>0 && Number(u.balance||0)<betAmount){setMsg(`በቂ ክሬዲት የለም (መደብ: ${betAmount.toFixed(2)} ብር)።`,false);return;}
- myCards.add(id);taken.add(id);renderCards();
- try{await sb("bingo_room_cards",{method:"POST",body:JSON.stringify({room_code:roomCode,card_id:id,player_name:`${u.name} (${u.phone})`})});setMsg(`ካርድ #${id} ተይዟል።`);}
- catch(err){setMsg("ካርድ ማስቀመጥ አልተቻለም: "+err.message,false);}
+ pendingCardOps.add(id);
+ myCards.add(id);taken.delete(id);renderCards();
+ try{
+  await sb("bingo_room_cards",{method:"POST",body:JSON.stringify({room_code:roomCode,card_id:id,player_name:playerLabel(u)})});
+  setMsg(`ካርድ #${id} ተይዟል።`);
+ }catch(err){
+  myCards.delete(id);
+  setMsg("ካርድ ማስቀመጥ አልተቻለም: "+err.message,false);
+  await syncState();
+ }finally{pendingCardOps.delete(id);renderCards();}
 };
 
 $("autoDaubBtn").onclick=()=>{autoDaub=!autoDaub;$("autoDaubBtn").textContent=autoDaub?"⚡ Auto-Daub: በርቷል":"✋ Auto-Daub: ጠፍቷል (Manual)";renderCards();};
 $("soundBtn").onclick=()=>{soundOn=!soundOn;$("soundBtn").textContent=soundOn?"🔊 ድምፅ: በርቷል":"🔇 ድምፅ: ጠፍቷል";};
-$("resetBoardBtn").onclick=()=>{called=[];lastCalledLen=0;manualMarks.clear();claimSentMap.clear();setMsg("የሰሌዳ እይታ ጸድቷል።");renderBoard();renderCards();};
+$("resetBoardBtn").onclick=()=>{boardClearedLocally=true;lastCalledLen=0;manualMarks.clear();claimSentMap.clear();setMsg("የሰሌዳ እይታ ጸድቷል (አዲስ ጥሪ ሲመጣ ይታደሳል)።");renderBoard();renderCards();};
 $("refreshBtn").onclick=syncState;
 $("cardSearch").oninput=renderCards;
 $("clearCardSearchBtn").onclick=()=>{$("cardSearch").value="";renderCards();};
