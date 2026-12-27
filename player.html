@@ -116,6 +116,11 @@ table.bt th{background:#1e293b;color:#facc15}
   <div class="card">
     <h3 style="margin:0;color:#facc15">🎫 ካርድ ምረጥ (1 - 400)</h3>
     <div class="muted" id="takenNote" style="margin-top:6px">ቀይ = የተያዘ • አረንጓዴ = የአንተ ካርድ</div>
+    <div class="row" style="margin:10px 0">
+      <input id="cardSearch" type="search" inputmode="numeric" placeholder="🔍 ካርድ ቁጥር ፈልግ (1-400)" style="flex:1;min-width:180px" aria-label="ካርድ ቁጥር ፈልግ">
+      <button class="s" id="clearCardSearchBtn" type="button">ፍለጋ አጽዳ</button>
+    </div>
+    <div class="muted" id="cardSearchResult" style="margin-bottom:8px">400 ካርዶች ይታያሉ።</div>
     <div class="cards400" id="cards400"></div>
     <div class="muted" id="msg" style="margin-top:8px"></div>
   </div>
@@ -270,7 +275,10 @@ function renderBoard(){
 
 function renderCards(){
  const u=currentUser();
- $("cards400").innerHTML=Array.from({length:400},(_,i)=>i+1).map(id=>{
+ const query=String($("cardSearch")?.value||"").trim();
+ const ids=Array.from({length:400},(_,i)=>i+1).filter(id=>!query||String(id).includes(query));
+ $("cardSearchResult").textContent=query?`${ids.length} ካርዶች ተገኝተዋል (ፍለጋ: ${query})`:"400 ካርዶች ይታያሉ።";
+ $("cards400").innerHTML=ids.map(id=>{
   const isMine=myCards.has(id),isTaken=!isMine&&taken.has(id);
   return `<button class="cbtn ${isMine?"mine":isTaken?"taken":""}" data-id="${id}" ${isTaken||!u||roomStatus==="closed"?"disabled":""}>${id}</button>`;
  }).join("");
@@ -354,6 +362,8 @@ $("autoDaubBtn").onclick=()=>{autoDaub=!autoDaub;$("autoDaubBtn").textContent=au
 $("soundBtn").onclick=()=>{soundOn=!soundOn;$("soundBtn").textContent=soundOn?"🔊 ድምፅ: በርቷል":"🔇 ድምፅ: ጠፍቷል";};
 $("resetBoardBtn").onclick=()=>{called=[];lastCalledLen=0;manualMarks.clear();claimSentMap.clear();setMsg("የሰሌዳ እይታ ጸድቷል።");renderBoard();renderCards();};
 $("refreshBtn").onclick=syncState;
+$("cardSearch").oninput=renderCards;
+$("clearCardSearchBtn").onclick=()=>{$("cardSearch").value="";renderCards();};
 
 renderAuth();syncState();setInterval(syncState,3000);
 </script>
