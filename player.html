@@ -11,6 +11,11 @@ body{margin:0;background:#0b1220;color:#f8fafc;padding:12px}
 .card{background:#131d33;border:1px solid #1e3a5f;border-radius:12px;padding:14px}
 .top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
 .title{margin:0;font-size:1.2rem;color:#38bdf8}
+.notice{display:none;padding:12px 14px;border-radius:12px;font-weight:800;border:2px solid #38bdf8;background:#0f172a;color:#e0f2fe}
+.notice.show{display:block}
+.notice.closed{border-color:#ef4444;background:#450a0a;color:#fecaca}
+.notice.warn{border-color:#f59e0b;background:#451a03;color:#fde68a}
+.notice.ok{border-color:#22c55e;background:#052e16;color:#86efac}
 .ball-box{text-align:center;background:#0b1220;border:2px solid #38bdf8;border-radius:12px;padding:16px}
 .ball{font-size:3.2rem;font-weight:900;color:#facc15;line-height:1.1}
 .am{color:#38bdf8;font-size:1.15rem;margin-top:6px}
@@ -39,6 +44,8 @@ table.bt th{background:#1e293b;color:#facc15}
 </head>
 <body>
 <div class="wrap">
+  <div class="notice" id="liveNotice"></div>
+
   <div class="card top">
     <div>
       <h1 class="title">🌐 ፕሮ ቢንጎ — ተጫዋች</h1>
@@ -126,8 +133,9 @@ const TENS=["","አስር","ሃያ","ሰላሳ","አርባ","ሃምሳ","ስል�
 const $=id=>document.getElementById(id);
 
 const roomCode=(new URLSearchParams(location.search).get("room")||"ROOM1").toUpperCase();
-let soundOn=true,lastCalledLen=0,called=[],roomStatus="waiting",betAmount=0,taken=new Set(),myCard=null,audio=null;
-let claimCountAtLastCall=0,claimSentForCount=-1,claimCooldown=false;
+let soundOn=true,lastCalledLen=0,lastStatus="",called=[],roomStatus="waiting",betAmount=0,taken=new Set(),myCard=null,audio=null;
+let claimCountAtLastCall=0,claimSentForCount=-1,claimCooldown=false,lastClaimIdSeen="";
+let txStatusMap=new Map();
 
 let users=JSON.parse(localStorage.getItem("pb_users_v1")||"{}");
 let session=JSON.parse(localStorage.getItem("pb_session_v1")||"null");
@@ -137,7 +145,17 @@ const letter=n=>n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O";
 const code=n=>letter(n)+String(n).padStart(2,"0");
 const amNum=n=>n<=9?ONES[n]:n===10?"አስር":n<=19?"አስራ "+ONES[n-10]:TENS[Math.floor(n/10)]+(n%10?" "+ONES[n%10]:"");
 const amCall=n=>AM[letter(n)]+" "+amNum(n);
-const setMsg=(t,ok=true)=>{$("msg").className="muted "+(ok?"ok":"warn");$("msg").textContent=t;};
+
+function showNotice(text,kind="info"){
+ const el=$("liveNotice");
+ el.className="notice show "+kind;
+ el.textContent=text;
+}
+function setMsg(t,ok=true){
+ $("msg").className="muted "+(ok?"ok":"warn");
+ $("msg").textContent=t;
+ showNotice(t,ok?"ok":"warn");
+}
 
 function saveAuth(){
  localStorage.setItem("pb_users_v1",JSON.stringify(users));
@@ -174,7 +192,7 @@ $("authSubmitBtn").onclick=()=>{
  }
  session={phone};saveAuth();renderAuth();renderCards();syncWallet();setMsg("በተሳካ ሁኔታ ገብተዋል።");
 };
-$("logoutBtn").onclick=()=>{session=null;myCard=null;saveAuth();renderAuth();renderCards();};
+$("logoutBtn").onclick=()=>{session=null;myCard=null;saveAuth();renderAuth();renderCards();showNotice("ወጥተዋል።","info");};
 
 $("depBtn").onclick=async()=>{
  const u=currentUser();if(!u){setMsg("መጀመሪያ ይግቡ።",false);return;}
@@ -186,8 +204,8 @@ $("depBtn").onclick=async()=>{
   const saved=(Array.isArray(res)&&res[0])?res[0]:{...row,created_at:new Date().toISOString()};
   txs.unshift(saved);saveAuth();renderAuth();
   $("depAmt").value="";$("depRef").value="";
-  setMsg(`➕ Deposit ${amt.toFixed(2)} ብር (${ref}) ተልኳል፤ ሲጸድቅ ይጨምራል።`);
- }catch(err){setMsg("⚠️ Deposit መላክ አልተቻለም: "+err.message,false);}
+  setMsg(`Deposit ${amt.toFixed(2)} ብር ተልኳል፤ ሲጸድቅ ይጨምራል።`);
+ }catch(err){setMsg("Deposit መላክ አልተቻለም: "+err.message,false);}
 };
 
 $("wdBtn").onclick=async()=>{
@@ -201,18 +219,43 @@ $("wdBtn").onclick=async()=>{
   const saved=(Array.isArray(res)&&res[0])?res[0]:{...row,created_at:new Date().toISOString()};
   txs.unshift(saved);saveAuth();renderAuth();
   $("wdAmt").value="";
-  setMsg(`➖ Withdraw ${amt.toFixed(2)} ብር ጥያቄ ተልኳል፤ ሲጸድቅ ይቀነሳል።`);
- }catch(err){setMsg("⚠️ Withdraw መላክ አልተቻለም: "+err.message,false);}
+  setMsg(`Withdraw ${amt.toFixed(2)} ብር ጥያቄ ተልኳል፤ ሲጸድቅ ይቀነሳል።`);
+ }catch(err){setMsg("Withdraw መላክ አልተቻለም: "+err.message,false);}
 };
 
 async function syncWallet(){
  const u=currentUser();if(!u)return;
  try{
   const rows=await sb(`bingo_wallet_tx?phone=eq.${encodeURIComponent(u.phone)}&order=created_at.desc&limit=20`);
-  if(Array.isArray(rows)){txs=rows;saveAuth();}
+  if(Array.isArray(rows)){
+   rows.forEach(r=>{
+    const prev=txStatusMap.get(String(r.id));
+    if(prev && prev!==r.status && r.status!=="pending"){
+     const label=r.status==="approved"?"ጸድቋል":"ውድቅ ተደርጓል";
+     showNotice(`${r.tx_type} (${Number(r.amount).toFixed(2)} ብር) ${label}።`,r.status==="approved"?"ok":"warn");
+    }
+    txStatusMap.set(String(r.id),r.status);
+   });
+   txs=rows;saveAuth();
+  }
   const cust=await sb(`bingo_customers?user_id=eq.${encodeURIComponent(u.phone)}&select=credit`);
   if(Array.isArray(cust)&&cust[0]!==undefined){u.balance=Number(cust[0].credit||0);saveAuth();}
   renderAuth();
+ }catch(_){}
+}
+
+async function syncClaimDecision(){
+ const u=currentUser();if(!u||!myCard)return;
+ try{
+  const rows=await sb(`bingo_claims?room_code=eq.${encodeURIComponent(roomCode)}&card_id=eq.${myCard}&order=created_at.desc&limit=1`);
+  const top=rows&&rows[0];
+  if(!top)return;
+  const sig=`${top.id}:${top.status}`;
+  if(sig!==lastClaimIdSeen && top.status!=="pending"){
+   lastClaimIdSeen=sig;
+   if(top.status==="approved")showNotice("ቢንጎ ጸድቋል! አሸንፈዋል።","ok");
+   else if(top.status==="rejected")showNotice("Claim ውድቅ ተደርጓል፤ ጥሪው መቀጠል ይችላል።","warn");
+  }
  }catch(_){}
 }
 
@@ -253,10 +296,10 @@ async function sb(path,opts={}){
 
 function renderBoard(){
  const last=called[called.length-1];
- const stText=roomStatus==="paused"?"⏸ ቆሟል (Claim)":roomStatus;
+ const stText=roomStatus==="closed"?"ቢንጎ ዘግተሃል":roomStatus==="paused"?"ቆሟል (Claim)":roomStatus;
  $("roomInfo").textContent=`ክፍል: ${roomCode} • ሁኔታ: ${stText} • መደብ: ${Number(betAmount||0).toFixed(2)} ብር`;
  $("ballCode").textContent=last?code(last):"--";
- $("ballAm").textContent=last?amCall(last):"በመጠባበቅ ላይ...";
+ $("ballAm").textContent=last?amCall(last):(roomStatus==="closed"?"ቢንጎ ዘግተሃል":"በመጠባበቅ ላይ...");
  $("countText").textContent=`ተጠርቷል: ${called.length} / 75`;
  $("calledSeq").innerHTML=called.length?called.map((n,i)=>`<span class="seq-chip ${i===called.length-1?"last":""}">${code(n)}</span>`).join(""):`<span class="muted">የተጠራ ቁጥር የለም</span>`;
 }
@@ -265,7 +308,7 @@ function renderCards(){
  const u=currentUser();
  $("cards400").innerHTML=Array.from({length:400},(_,i)=>i+1).map(id=>{
   const isMine=myCard===id,isTaken=!isMine&&taken.has(id);
-  return `<button class="cbtn ${isMine?"mine":isTaken?"taken":""}" data-id="${id}" ${isTaken||!u?"disabled":""}>${id}</button>`;
+  return `<button class="cbtn ${isMine?"mine":isTaken?"taken":""}" data-id="${id}" ${isTaken||!u||roomStatus==="closed"?"disabled":""}>${id}</button>`;
  }).join("");
  const alreadyClaimedThisCall=(claimSentForCount===called.length);
  $("claimBtn").disabled=!u||!myCard||roomStatus==="closed"||claimCooldown||alreadyClaimedThisCall;
@@ -287,41 +330,49 @@ async function syncState(){
   const rc=await sb(`bingo_room_cards?room_code=eq.${encodeURIComponent(roomCode)}&select=card_id`);
   taken=new Set((rc||[]).map(x=>Number(x.card_id)));
  }catch(_){}
+ if(roomStatus!==lastStatus){
+  if(roomStatus==="closed")showNotice("ቢንጎ ዘግተሃል","closed");
+  else if(roomStatus==="paused")showNotice("በClaim ምክንያት ጥሪው ቆሟል።","warn");
+  lastStatus=roomStatus;
+ }
  if(called.length>lastCalledLen){playNum(called[called.length-1]);claimCountAtLastCall=called.length;}
  lastCalledLen=called.length;
  renderBoard();renderCards();
  await syncWallet();
+ await syncClaimDecision();
 }
 
 $("cards400").onclick=async e=>{
  const u=currentUser();if(!u){setMsg("መጀመሪያ ይግቡ።",false);return;}
+ if(roomStatus==="closed"){showNotice("ቢንጎ ዘግተሃል","closed");return;}
  const b=e.target.closest(".cbtn");if(!b||b.disabled)return;
  const id=Number(b.dataset.id);
  myCard=id;taken.add(id);renderCards();
- try{await sb("bingo_room_cards",{method:"POST",body:JSON.stringify({room_code:roomCode,card_id:id,player_name:`${u.name} (${u.phone})`})});setMsg(`✅ ካርድ #${id} ተይዟል።`);}
- catch(err){setMsg("⚠️ ካርድ ማስቀመጥ አልተቻለም: "+err.message,false);}
+ try{await sb("bingo_room_cards",{method:"POST",body:JSON.stringify({room_code:roomCode,card_id:id,player_name:`${u.name} (${u.phone})`})});setMsg(`ካርድ #${id} ተይዟል።`);}
+ catch(err){setMsg("ካርድ ማስቀመጥ አልተቻለም: "+err.message,false);}
 };
 
 $("removeCardBtn").onclick=async()=>{
  const u=currentUser();if(!u||!myCard)return;
  const old=myCard;myCard=null;taken.delete(old);renderCards();
- try{await sb(`bingo_room_cards?room_code=eq.${encodeURIComponent(roomCode)}&card_id=eq.${old}`,{method:"DELETE"});setMsg(`🗑 ካርድ #${old} ተወግዷል።`);}
- catch(err){setMsg("⚠️ ካርድ ማስወገድ አልተቻለም: "+err.message,false);}
+ try{await sb(`bingo_room_cards?room_code=eq.${encodeURIComponent(roomCode)}&card_id=eq.${old}`,{method:"DELETE"});setMsg(`ካርድ #${old} ተወግዷል።`);}
+ catch(err){setMsg("ካርድ ማስወገድ አልተቻለም: "+err.message,false);}
 };
 
-$("resetBoardBtn").onclick=()=>{called=[];lastCalledLen=0;claimSentForCount=-1;setMsg("↺ የሰሌዳ እይታ ጸድቷል።");renderBoard();renderCards();};
+$("resetBoardBtn").onclick=()=>{called=[];lastCalledLen=0;claimSentForCount=-1;setMsg("የሰሌዳ እይታ ጸድቷል።");renderBoard();renderCards();};
 
 $("claimBtn").onclick=async()=>{
  const u=currentUser();if(!u||!myCard)return;
+ if(roomStatus==="closed"){showNotice("ቢንጎ ዘግተሃል","closed");return;}
  if(roomStatus!=="paused"&&called.length>0&&claimCountAtLastCall!==called.length){
-  setMsg("⚠️ አልፎሃል! ቀጣይ ቁጥር ተጠርቷል፤ Claim ማድረግ አይቻልም።",false);return;
+  setMsg("አልፎሃል",false);return;
  }
  claimCooldown=true;renderCards();
  try{
   await sb("bingo_claims",{method:"POST",body:JSON.stringify({room_code:roomCode,card_id:myCard,player_name:`${u.name} (${u.phone})`,status:"pending"})});
   claimSentForCount=called.length;
-  setMsg(`🏆 Claim ለካርድ #${myCard} ተልኳል! ጥሪው ቆሟል።`);
- }catch(err){setMsg("⚠️ Claim መላክ አልተቻለም: "+err.message,false);}
+  setMsg(`Claim ለካርድ #${myCard} ተልኳል።`);
+ }catch(err){setMsg("Claim መላክ አልተቻለም: "+err.message,false);}
  finally{setTimeout(()=>{claimCooldown=false;renderCards();},4000);}
 };
 
