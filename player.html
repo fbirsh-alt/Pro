@@ -30,6 +30,7 @@ table.bt th{background:#1e293b;color:#facc15}
 .cbtn.taken{background:#450a0a;border-color:#ef4444;color:#fca5a5;cursor:not-allowed}
 .cbtn.mine{background:#14532d;border-color:#22c55e;color:#86efac}
 .muted{color:#94a3b8;font-size:.84rem}
+.warn{color:#fde047}
 </style>
 </head>
 <body>
@@ -85,6 +86,7 @@ const $=id=>document.getElementById(id);
 
 const roomCode=(new URLSearchParams(location.search).get("room")||"ROOM1").toUpperCase();
 let soundOn=true,lastCalledLen=0,called=[],roomStatus="waiting",taken=new Set(),myCard=null,audio=null;
+let claimCountAtLastCall=0,claimSentForCount=-1,claimCooldown=false;
 
 const letter=n=>n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O";
 const code=n=>letter(n)+String(n).padStart(2,"0");
@@ -129,7 +131,8 @@ async function sb(path,opts={}){
 
 function renderBoard(){
  const last=called[called.length-1];
- $("roomInfo").textContent=`ክፍል: ${roomCode} • ሁኔታ: ${roomStatus}`;
+ const stText=roomStatus==="paused"?"⏸ ቆሟል (Claim)":roomStatus;
+ $("roomInfo").textContent=`ክፍል: ${roomCode} • ሁኔታ: ${stText}`;
  $("ballCode").textContent=last?code(last):"--";
  $("ballAm").textContent=last?amCall(last):"በመጠባበቅ ላይ...";
  $("countText").textContent=`ተጠርቷል: ${called.length} / 75`;
@@ -143,7 +146,8 @@ function renderCards(){
   const isMine=myCard===id,isTaken=!isMine&&taken.has(id);
   return `<button class="cbtn ${isMine?"mine":isTaken?"taken":""}" data-id="${id}" ${isTaken?"disabled":""}>${id}</button>`;
  }).join("");
- $("claimBtn").disabled=!myCard;
+ const alreadyClaimedThisCall=(claimSentForCount===called.length);
+ $("claimBtn").disabled=!myCard||roomStatus==="closed"||claimCooldown||alreadyClaimedThisCall;
  $("removeCardBtn").disabled=!myCard||(roomStatus==="playing"&&called.length>0);
  if(!myCard){
   $("myCardTitle").textContent="🃏 የእኔ ካርድ";
@@ -168,7 +172,10 @@ async function syncState(){
   const rc=await sb(`bingo_room_cards?room_code=eq.${encodeURIComponent(roomCode)}&select=card_id`);
   taken=new Set((rc||[]).map(x=>Number(x.card_id)));
  }catch(_){}
- if(called.length>lastCalledLen){playNum(called[called.length-1]);}
+ if(called.length>lastCalledLen){
+  playNum(called[called.length-1]);
+  claimCountAtLastCall=called.length;
+ }
  lastCalledLen=called.length;
  renderBoard();renderCards();
 }
@@ -179,6 +186,8 @@ $("cards400").onclick=async e=>{
  myCard=id;taken.add(id);renderCards();
  try{
   await sb("bingo_room_cards",{method:"POST",body:JSON.stringify({room_code:roomCode,card_id:id,player_name:($("nameInput").value||"Player").trim()})});
+  $("msg").className="muted";
+  $("msg").style.color="#86efac";
   $("msg").textContent=`✅ ካርድ #${id} ተይዟል።`;
  }catch(err){$("msg").textContent="⚠️ ካርድ ማስቀመጥ አልተቻለም: "+err.message;}
 };
@@ -194,18 +203,33 @@ $("removeCardBtn").onclick=async()=>{
 };
 
 $("resetBoardBtn").onclick=()=>{
- called=[];lastCalledLen=0;
+ called=[];lastCalledLen=0;claimSentForCount=-1;
  $("msg").textContent="↺ የሰሌዳ እይታ ጸድቷል። (ከአጫዋቹ ጋር ለማመሳሰል «አድስ» ይጫኑ)";
  renderBoard();renderCards();
 };
 
 $("claimBtn").onclick=async()=>{
  if(!myCard)return;
+ // ቀጣይ ቁጥር ከተጠራ በኋላ Claim እንዳይላክ መከልከል
+ if(roomStatus!=="paused" && called.length>0 && claimCountAtLastCall!==called.length){
+  $("msg").className="muted warn";
+  $("msg").textContent="⚠️ አልፈዋል! ቀጣይ ቁጥር ተጠርቷል፤ በዚህ ዙር Claim ማድረግ አይቻልም።";
+  return;
+ }
  const name=($("nameInput").value||"Player").trim();
+ claimCooldown=true;renderCards();
  try{
   await sb("bingo_claims",{method:"POST",body:JSON.stringify({room_code:roomCode,card_id:myCard,player_name:name,status:"pending"})});
-  $("msg").textContent=`🏆 Claim ለካርድ #${myCard} ተልኳል!`;
- }catch(err){$("msg").textContent="⚠️ Claim መላክ አልተቻለም: "+err.message;}
+  claimSentForCount=called.length;
+  $("msg").className="muted";
+  $("msg").style.color="#86efac";
+  $("msg").textContent=`🏆 Claim ለካርድ #${myCard} ተልኳል! ጥሪው ቆሟል።`;
+ }catch(err){
+  $("msg").className="muted warn";
+  $("msg").textContent="⚠️ Claim መላክ አልተቻለም: "+err.message;
+ }finally{
+  setTimeout(()=>{claimCooldown=false;renderCards();},4000);
+ }
 };
 
 $("soundBtn").onclick=()=>{soundOn=!soundOn;$("soundBtn").textContent=soundOn?"🔊 ድምፅ: በርቷል":"🔇 ድምፅ: ጠፍቷል";};

@@ -13,6 +13,7 @@ body{margin:0;background:#0b1220;color:#f8fafc;padding:12px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pill{background:#0b1220;border:1px solid #334155;padding:5px 10px;border-radius:999px;font-size:.82rem;color:#cbd5e1}
 .pill.ok{border-color:#22c55e;color:#86efac}
+.pill.alert{border-color:#facc15;color:#fde047;background:#422006}
 button{border:0;border-radius:8px;padding:9px 13px;font-weight:800;cursor:pointer;font-size:.9rem}
 button:disabled{opacity:.45;cursor:not-allowed}
 .g{background:#22c55e;color:#052e16}.b{background:#3b82f6;color:#fff}.y{background:#facc15;color:#0f172a}
@@ -23,6 +24,8 @@ input{background:#0b1220;color:#f8fafc;border:1px solid #475569;border-radius:8p
 @media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}}
 .card{background:#131d33;border:1px solid #1e3a5f;border-radius:12px;padding:14px}
 .card h3{margin:0 0 10px;font-size:1rem;color:#facc15}
+.banner{display:none;background:#7f1d1d;border:2px solid #facc15;color:#fef08a;padding:12px 14px;border-radius:12px;font-weight:800;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.banner.show{display:flex}
 .ball-box{text-align:center;background:#0b1220;border:2px solid #38bdf8;border-radius:12px;padding:16px}
 .ball{font-size:3.2rem;font-weight:900;color:#facc15;line-height:1.1}
 .am{color:#38bdf8;font-size:1.15rem;margin-top:6px}
@@ -42,12 +45,19 @@ table.bt th{background:#1e293b;color:#facc15}
 .hit{background:#22c55e;color:#052e16}
 .free{background:#475569;color:#facc15}
 .log{max-height:180px;overflow:auto;display:flex;flex-direction:column;gap:6px}
-.log-item{background:#0b1220;border-left:3px solid #38bdf8;padding:8px;border-radius:8px;font-size:.85rem;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.log-item{background:#0b1220;border-left:3px solid #facc15;padding:8px;border-radius:8px;font-size:.85rem;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .muted{color:#94a3b8;font-size:.84rem}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <div class="banner" id="claimBanner">
+    <span id="claimBannerText">🚨 ቢንጎ Claim ደርሷል! ጥሪው በራሱ ቆሟል።</span>
+    <div class="row">
+      <button class="y" id="resumeAfterClaimBtn">▶ ጥሪ ቀጥል</button>
+    </div>
+  </div>
+
   <div class="top">
     <div class="row">
       <h1 class="title">🎱 ፕሮ ቢንጎ — አጫዋች</h1>
@@ -147,7 +157,8 @@ const ONES=["","አንድ","ሁለት","ሶስት","አራት","አምስት","�
 const TENS=["","አስር","ሃያ","ሰላሳ","አርባ","ሃምሳ","ስልሳ","ሰባ"];
 const $=id=>document.getElementById(id);
 
-let pool=[],called=[],started=false,closed=false,autoTimer=null,audioMap=new Map(),audio=null;
+let pool=[],called=[],started=false,closed=false,pausedByClaim=false,autoTimer=null,audioMap=new Map(),audio=null;
+let seenClaimIds=new Set();
 let cards=new Set(JSON.parse(localStorage.getItem("pb_host_cards")||"[]"));
 
 const letter=n=>n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O";
@@ -203,7 +214,7 @@ async function sb(path,opts={}){
 }
 
 async function pushRoom(){
- const status=closed?"closed":(started?"playing":"waiting");
+ const status=closed?"closed":(autoTimer?"playing":(pausedByClaim?"paused":(started?"playing":"waiting")));
  const bet=(Number($("betInput").value||0)/Math.max(1,Number($("roundsInput").value||1)));
  const payload={room_code:roomCode(),status,bet_amount:bet,called_numbers:called,updated_at:new Date().toISOString()};
  localStorage.setItem("pro_bingo_live_"+roomCode(),JSON.stringify(payload));
@@ -217,13 +228,15 @@ async function pushRoom(){
 function render(){
  const last=called[called.length-1];
  $("ballCode").textContent=last?code(last):"--";
- $("ballAm").textContent=last?amCall(last):(closed?"ዙሩ ተዘግቷል":started?"ለመጥራት ዝግጁ":"ለመጀመር «ጨዋታ አስጀምር» ይጫኑ");
+ $("ballAm").textContent=last?amCall(last):(closed?"ዙሩ ተዘግቷል":pausedByClaim?"⏸ በClaim ምክንያት ቆሟል":started?"ለመጥራት ዝግጁ":"ለመጀመር «ጨዋታ አስጀምር» ይጫኑ");
  $("countText").textContent=`ተጠርቷል: ${called.length} / 75`;
  $("seqStrip").innerHTML=called.length?called.map((n,i)=>`<span class="chip ${i===called.length-1?"last":""}">${code(n)}</span>`).join(""):`<span class="muted">ምንም አልተጠራም</span>`;
- $("statusPill").textContent="ሁኔታ: "+(closed?"ተዘግቷል":started?"በሂደት":"ዝግጁ");
+ $("statusPill").textContent="ሁኔታ: "+(closed?"ተዘግቷል":pausedByClaim?"Claim ቆሟል":started?"በሂደት":"ዝግጁ");
+ $("statusPill").className="pill "+(pausedByClaim?"alert":"ok");
+ $("claimBanner").classList.toggle("show",pausedByClaim);
 
- $("autoBtn").disabled=!started||closed||!!autoTimer;
- $("drawBtn").disabled=!started||closed||!!autoTimer;
+ $("autoBtn").disabled=!started||closed||pausedByClaim||!!autoTimer;
+ $("drawBtn").disabled=!started||closed||pausedByClaim||!!autoTimer;
  $("stopBtn").disabled=!autoTimer;
  $("closeBtn").disabled=!called.length||closed;
 
@@ -238,8 +251,16 @@ function render(){
  $("kHost").textContent=(poolAmt*0.2).toFixed(2);
 }
 
-function drawOne(){
- if(!started||closed||!pool.length)return;
+async function hasPendingClaim(){
+ try{
+  const rows=await sb(`bingo_claims?room_code=eq.${encodeURIComponent(roomCode())}&status=eq.pending&select=id&limit=1`);
+  return Array.isArray(rows)&&rows.length>0;
+ }catch(_){return false;}
+}
+
+async function drawOne(){
+ if(!started||closed||pausedByClaim||!pool.length)return;
+ if(await hasPendingClaim()){stopAuto(true);return;}
  const n=pool.pop();
  called.push(n);
  playNumAudio(n);
@@ -250,26 +271,35 @@ function drawOne(){
 
 function startAuto(){
  if(!started||closed||autoTimer)return;
+ pausedByClaim=false;
  drawOne();
  const ms=Math.max(1000,Number($("secInput").value||3)*1000);
- autoTimer=setInterval(()=>{if(!started||closed||!pool.length){stopAuto();return;}drawOne();},ms);
+ autoTimer=setInterval(()=>{if(!started||closed||pausedByClaim||!pool.length){stopAuto(pausedByClaim);return;}drawOne();},ms);
  render();
+ pushRoom();
 }
-function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null;}render();}
-function closeRound(){stopAuto();closed=true;started=false;render();pushRoom();}
+function stopAuto(byClaim=false){
+ if(autoTimer){clearInterval(autoTimer);autoTimer=null;}
+ if(byClaim)pausedByClaim=true;
+ render();
+ pushRoom();
+}
+function closeRound(){stopAuto(false);pausedByClaim=false;closed=true;started=false;render();pushRoom();}
 
 function resetAll(){
- stopAuto();pool=shuffleArr(Array.from({length:75},(_,i)=>i+1));
+ stopAuto(false);pausedByClaim=false;seenClaimIds.clear();
+ pool=shuffleArr(Array.from({length:75},(_,i)=>i+1));
  called=[];started=false;closed=false;render();pushRoom();
 }
 
-$("startRoundBtn").onclick=()=>{if(!cards.size){alert("መጀመሪያ ካርድ ይመዝግቡ");return;}closed=false;started=true;render();pushRoom();};
+$("startRoundBtn").onclick=()=>{if(!cards.size){alert("መጀመሪያ ካርድ ይመዝግቡ");return;}closed=false;pausedByClaim=false;started=true;render();pushRoom();};
 $("autoBtn").onclick=startAuto;
-$("stopBtn").onclick=stopAuto;
+$("stopBtn").onclick=()=>stopAuto(false);
 $("drawBtn").onclick=drawOne;
 $("shuffleBtn").onclick=()=>{shuffleArr(pool);$("audioNote").textContent="🔀 ቀሪ ቁጥሮች ተፈውዘዋል";};
 $("closeBtn").onclick=closeRound;
 $("resetBtn").onclick=resetAll;
+$("resumeAfterClaimBtn").onclick=()=>{if(started&&!closed)startAuto();};
 
 $("regBtn").onclick=()=>{const id=Number($("regInput").value);if(id>=1&&id<=400){cards.add(id);saveLocalCards();$("regInput").value="";render();}};
 $("clearCardsBtn").onclick=()=>{cards.clear();saveLocalCards();render();};
@@ -311,9 +341,17 @@ $("pullOnlineBtn").onclick=async()=>{
 async function loadClaims(){
  try{
   const rows=await sb(`bingo_claims?room_code=eq.${encodeURIComponent(roomCode())}&status=eq.pending&order=created_at.desc&limit=15`);
-  $("claimsBox").innerHTML=(rows&&rows.length)?rows.map(c=>`
+  const list=rows||[];
+  const hasNew=list.some(c=>!seenClaimIds.has(String(c.id)));
+  list.forEach(c=>seenClaimIds.add(String(c.id)));
+  if(list.length&&(hasNew||!pausedByClaim)){
+   stopAuto(true);
+   const top=list[0];
+   $("claimBannerText").textContent=`🚨 ${top.player_name} ለካርድ #${top.card_id} Claim አድርጓል! ጥሪው በራሱ ቆሟል (ጥሪ: ${called.length}/75)።`;
+  }
+  $("claimsBox").innerHTML=list.length?list.map(c=>`
    <div class="log-item">
-    <span><b>${c.player_name}</b> • #${c.card_id}</span>
+    <span><b>${c.player_name}</b> • #${c.card_id} <span class="muted">(${called.length}/75)</span></span>
     <span class="row">
      <button class="b" style="padding:4px 8px;font-size:.78rem" onclick="document.getElementById('checkInput').value=${c.card_id};document.getElementById('checkBtn').click()">ፈትሽ</button>
      <button class="g" style="padding:4px 8px;font-size:.78rem" onclick="resolveClaim('${c.id}','approved')">አጽድቅ</button>
@@ -324,6 +362,8 @@ async function loadClaims(){
 }
 window.resolveClaim=async(id,status)=>{
  await sb(`bingo_claims?id=eq.${encodeURIComponent(id)}`,{method:"PATCH",body:JSON.stringify({status})});
+ if(status==="approved"){closeRound();}
+ else{pausedByClaim=false;render();pushRoom();}
  loadClaims();
 };
 $("refreshClaimsBtn").onclick=loadClaims;
@@ -331,6 +371,7 @@ $("refreshClaimsBtn").onclick=loadClaims;
 render();
 pushRoom();
 loadClaims();
+setInterval(loadClaims,3000);
 </script>
 </body>
 </html>
