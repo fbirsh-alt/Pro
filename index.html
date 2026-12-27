@@ -1678,6 +1678,7 @@ async function applyCreditDelta(target,delta,mode="adjust",syncRemote=false){
  return {prev,next,actualDelta:mode==="zero"?-prev:Number((next-prev).toFixed(2)),source:"local"};
 }
 
+let creditSyncInFlight=false;
 function consumeCreditForRoundIfNeeded(){
  if(countedThisRound)return true;
  if(!ensureRoundPrerequisites(true))return false;
@@ -1699,6 +1700,22 @@ function consumeCreditForRoundIfNeeded(){
  recordGameHistory(actualDeduct);
  updateCreditUI();
  updateSeriesUI();
+
+ if(isSupabaseConfigured() && navigator.onLine && !creditSyncInFlight){
+  creditSyncInFlight=true;
+  setSyncPill("","☁️ Sync...");
+  sbAdjustCreditRpc(user.userId,-actualDeduct)
+   .then(serverCredit=>{
+    user.credit=Math.max(0,Number(serverCredit.toFixed(2)));
+    writeValue(STORAGE_KEY_USERS,JSON.stringify(usersMap));
+    updateCreditUI();
+    return sbUpsertCustomer(user);
+   })
+   .then(()=>setSyncPill("ok","☁️ Synced"))
+   .catch(()=>setSyncPill("err","☁️ Offline ሞድ"))
+   .finally(()=>{creditSyncInFlight=false;});
+ }
+
  return true;
 }
 
@@ -1717,7 +1734,19 @@ function updateStatus(){
  statusEl.textContent=adminPanelVisible?`${base}${tag} | ክሬዲት: ${formatBirr(curUser.credit)}`:`${base}${tag}`;
 }
 
-function updateUI(latest=null){renderCalledSequence(latest);if(latest!==null){$("currentCode").textContent=makeCode(latest);$("currentAmharic").textContent=makeAmharicCall(latest);}else{$("currentCode").textContent="--";$("currentAmharic").textContent="ለመጀመር ይጫኑ";}updateStatus();if(lastSearchedCardId!==null)renderSearchedCard(lastSearchedCardId,false);}
+function updateUI(latest=null){
+ renderCalledSequence(latest);
+ if(latest!==null){
+  $("currentCode").textContent=makeCode(latest);
+  $("currentAmharic").textContent=makeAmharicCall(latest);
+ }else{
+  $("currentCode").textContent="--";
+  $("currentAmharic").textContent="ለመጀመር ይጫኑ";
+ }
+ updateStatus();
+ if(lastSearchedCardId!==null)renderSearchedCard(lastSearchedCardId,false);
+ if(appLoggedIn && called.length>0)scheduleRoomStatePush();
+}
 function stopCurrentAudio(bump=false){if(bump)audioEpoch+=1;if(currentAudio){try{currentAudio.onended=null;currentAudio.onerror=null;currentAudio.pause();currentAudio.currentTime=0;}catch(_e){}currentAudio=null;}}
 
 function findUploadedAudioUrl(baseName){
@@ -1836,7 +1865,7 @@ function renderRoundEndSummary(winners){
 async function closeCurrentRound(playEndSound=true){
  if(!called.length)return;stopAuto();stopCurrentAudio(true);await ensureAudioContext();roundClosed=true;roundStarted=false;pausedMidRound=false;
  const winners=getCurrentRoundWinnersList();attachWinnersToLatestGameHistory(winners);renderRoundEndSummary(winners);
- $("roundEndPanel").classList.add("open");updateStatus();syncStartButtonsState();updateSeriesUI();
+ $("roundEndPanel").classList.add("open");updateStatus();syncStartButtonsState();updateSeriesUI();scheduleRoomStatePush();
  if(!playEndSound)return;
  if(winners.length>0)await playGoodBingoAudio();
  else if(getCurrentUser().gamesUsedInSeries>=getTotalGamesInSeries())await playGameEndedAudio();
@@ -2153,7 +2182,6 @@ if($("tgReportTargetInput")){
  $("tgReportTargetInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendTg();}});
 }
 
-/* Online Player Bridge (Integrated, safe) */
 function getOnlineRoomCode(){
  const inp=$("onlineRoomCodeInput");
  return String(inp?inp.value:"ROOM1").trim().toUpperCase()||"ROOM1";
@@ -2180,6 +2208,25 @@ async function onlineRest(path,opts={}){
  const txt=await res.text().catch(()=>"");
  return txt?JSON.parse(txt):null;
 }
+
+let roomPushTimer=null;
+function scheduleRoomStatePush(){
+ if(!isSupabaseConfigured()||!navigator.onLine)return;
+ if(roomPushTimer)clearTimeout(roomPushTimer);
+ roomPushTimer=setTimeout(async ()=>{
+  try{
+   const roomCode=getOnlineRoomCode();
+   const bet=getBetAmountValue()/getTotalGamesInSeries();
+   const status=roundClosed?"closed":(called.length>0?"playing":"waiting");
+   await onlineRest(`bingo_rooms?room_code=eq.${encodeURIComponent(roomCode)}`,{
+    method:"PATCH",
+    body:JSON.stringify({status,bet_amount:bet,called_numbers:called,updated_at:new Date().toISOString()})
+   });
+   setSyncPill("ok","☁️ Room Live");
+  }catch(_e){}
+ },400);
+}
+
 async function pushRoomStateToSupabase(){
  if(!adminUnlocked){setOnlineBridgeStatus("⛔ መጀመሪያ አድሚን ይክፈቱ።",true);return;}
  if(!isSupabaseConfigured()||!navigator.onLine){setOnlineBridgeStatus("⚠️ ኢንተርኔት የለም።",true);return;}
