@@ -52,7 +52,6 @@ table.bt th{background:#1e293b;color:#facc15}
     </div>
   </div>
 
-  <!-- የስልክ + 4-PIN መለያ -->
   <div class="card" id="authCard">
     <div class="top">
       <h3 style="margin:0;color:#38bdf8" id="authTitle">🔐 መለያ (ስልክ + 4-አሃዝ PIN)</h3>
@@ -67,7 +66,6 @@ table.bt th{background:#1e293b;color:#facc15}
     <div id="authBadge" class="muted" style="margin-top:8px"></div>
   </div>
 
-  <!-- የቴሌብር Deposit & Withdraw -->
   <div class="card">
     <h3 style="margin:0;color:#facc15">💳 የቴሌብር ኪስ (Deposit / Withdraw)</h3>
     <div class="grid2" style="margin-top:10px">
@@ -161,7 +159,7 @@ function renderAuth(){
   $("balPill").textContent="💼 0.00 ብር";
  }
  const myTxs=u?txs.filter(x=>x.phone===u.phone).slice(0,8):[];
- $("txList").innerHTML=myTxs.length?myTxs.map(x=>`<div class="tx-item"><span><b>${x.type}</b> • ${Number(x.amount).toFixed(2)} ብር <span class="muted">${x.ref||""}</span></span><span class="muted">${x.status}</span></div>`).join(""):`<div class="muted">ምንም ግብይት የለም።</div>`;
+ $("txList").innerHTML=myTxs.length?myTxs.map(x=>`<div class="tx-item"><span><b>${x.tx_type||x.type}</b> • ${Number(x.amount).toFixed(2)} ብር <span class="muted">${x.ref||""}</span></span><span class="muted">${x.status}</span></div>`).join(""):`<div class="muted">ምንም ግብይት የለም።</div>`;
 }
 
 $("authSubmitBtn").onclick=()=>{
@@ -174,7 +172,7 @@ $("authSubmitBtn").onclick=()=>{
  }else{
   users[phone]={name,phone,pin,balance:0};
  }
- session={phone};saveAuth();renderAuth();renderCards();setMsg("በተሳካ ሁኔታ ገብተዋል።");
+ session={phone};saveAuth();renderAuth();renderCards();syncWallet();setMsg("በተሳካ ሁኔታ ገብተዋል።");
 };
 $("logoutBtn").onclick=()=>{session=null;myCard=null;saveAuth();renderAuth();renderCards();};
 
@@ -182,25 +180,41 @@ $("depBtn").onclick=async()=>{
  const u=currentUser();if(!u){setMsg("መጀመሪያ ይግቡ።",false);return;}
  const amt=Number($("depAmt").value||0),ref=($("depRef").value||"").trim();
  if(!(amt>0)||!ref){setMsg("መጠን እና Telebirr Tx ID ያስገቡ።",false);return;}
- const row={phone:u.phone,name:u.name,type:"DEPOSIT",amount:amt,ref,status:"pending",created_at:new Date().toISOString()};
- txs.unshift(row);saveAuth();renderAuth();
- try{await sb("bingo_wallet_tx",{method:"POST",body:JSON.stringify(row)});}catch(_){}
- $("depAmt").value="";$("depRef").value="";
- setMsg(`➕ Deposit ${amt.toFixed(2)} ብር (${ref}) ተልኳል፤ ሲጸድቅ ይጨምራል።`);
+ const row={phone:u.phone,name:u.name,tx_type:"DEPOSIT",amount:amt,ref,status:"pending"};
+ try{
+  const res=await sb("bingo_wallet_tx",{method:"POST",body:JSON.stringify(row)});
+  const saved=(Array.isArray(res)&&res[0])?res[0]:{...row,created_at:new Date().toISOString()};
+  txs.unshift(saved);saveAuth();renderAuth();
+  $("depAmt").value="";$("depRef").value="";
+  setMsg(`➕ Deposit ${amt.toFixed(2)} ብር (${ref}) ተልኳል፤ ሲጸድቅ ይጨምራል።`);
+ }catch(err){setMsg("⚠️ Deposit መላክ አልተቻለም: "+err.message,false);}
 };
 
 $("wdBtn").onclick=async()=>{
  const u=currentUser();if(!u){setMsg("መጀመሪያ ይግቡ።",false);return;}
- const amt=Number($("wdAmt").value||0),phone=($("wdPhone").value||u.phone).trim();
- if(!(amt>0)||!phone){setMsg("መጠን እና ስልክ ያስገቡ።",false);return;}
+ const amt=Number($("wdAmt").value||0),refPhone=($("wdPhone").value||u.phone).trim();
+ if(!(amt>0)||!refPhone){setMsg("መጠን እና ስልክ ያስገቡ።",false);return;}
  if(Number(u.balance||0)<amt){setMsg("በቂ ክሬዲት የለም።",false);return;}
- u.balance=Number(u.balance)-amt;
- const row={phone:u.phone,name:u.name,type:"WITHDRAW",amount:amt,ref:phone,status:"pending",created_at:new Date().toISOString()};
- txs.unshift(row);saveAuth();renderAuth();
- try{await sb("bingo_wallet_tx",{method:"POST",body:JSON.stringify(row)});}catch(_){}
- $("wdAmt").value="";
- setMsg(`➖ Withdraw ${amt.toFixed(2)} ብር ጥያቄ ተመዝግቧል።`);
+ const row={phone:u.phone,name:u.name,tx_type:"WITHDRAW",amount:amt,ref:refPhone,status:"pending"};
+ try{
+  const res=await sb("bingo_wallet_tx",{method:"POST",body:JSON.stringify(row)});
+  const saved=(Array.isArray(res)&&res[0])?res[0]:{...row,created_at:new Date().toISOString()};
+  txs.unshift(saved);saveAuth();renderAuth();
+  $("wdAmt").value="";
+  setMsg(`➖ Withdraw ${amt.toFixed(2)} ብር ጥያቄ ተልኳል፤ ሲጸድቅ ይቀነሳል።`);
+ }catch(err){setMsg("⚠️ Withdraw መላክ አልተቻለም: "+err.message,false);}
 };
+
+async function syncWallet(){
+ const u=currentUser();if(!u)return;
+ try{
+  const rows=await sb(`bingo_wallet_tx?phone=eq.${encodeURIComponent(u.phone)}&order=created_at.desc&limit=20`);
+  if(Array.isArray(rows)){txs=rows;saveAuth();}
+  const cust=await sb(`bingo_customers?user_id=eq.${encodeURIComponent(u.phone)}&select=credit`);
+  if(Array.isArray(cust)&&cust[0]!==undefined){u.balance=Number(cust[0].credit||0);saveAuth();}
+  renderAuth();
+ }catch(_){}
+}
 
 function beep(){
  try{
@@ -276,16 +290,13 @@ async function syncState(){
  if(called.length>lastCalledLen){playNum(called[called.length-1]);claimCountAtLastCall=called.length;}
  lastCalledLen=called.length;
  renderBoard();renderCards();
+ await syncWallet();
 }
 
 $("cards400").onclick=async e=>{
  const u=currentUser();if(!u){setMsg("መጀመሪያ ይግቡ።",false);return;}
  const b=e.target.closest(".cbtn");if(!b||b.disabled)return;
  const id=Number(b.dataset.id);
- if(!myCard&&betAmount>0){
-  if(Number(u.balance||0)<betAmount){setMsg(`ለካርድ ${betAmount.toFixed(2)} ብር ያስፈልጋል፤ ክሬዲት ይሙሉ።`,false);return;}
-  u.balance=Number(u.balance)-betAmount;saveAuth();renderAuth();
- }
  myCard=id;taken.add(id);renderCards();
  try{await sb("bingo_room_cards",{method:"POST",body:JSON.stringify({room_code:roomCode,card_id:id,player_name:`${u.name} (${u.phone})`})});setMsg(`✅ ካርድ #${id} ተይዟል።`);}
  catch(err){setMsg("⚠️ ካርድ ማስቀመጥ አልተቻለም: "+err.message,false);}
@@ -293,9 +304,7 @@ $("cards400").onclick=async e=>{
 
 $("removeCardBtn").onclick=async()=>{
  const u=currentUser();if(!u||!myCard)return;
- const old=myCard;myCard=null;taken.delete(old);
- if(betAmount>0){u.balance=Number(u.balance)+betAmount;saveAuth();renderAuth();}
- renderCards();
+ const old=myCard;myCard=null;taken.delete(old);renderCards();
  try{await sb(`bingo_room_cards?room_code=eq.${encodeURIComponent(roomCode)}&card_id=eq.${old}`,{method:"DELETE"});setMsg(`🗑 ካርድ #${old} ተወግዷል።`);}
  catch(err){setMsg("⚠️ ካርድ ማስወገድ አልተቻለም: "+err.message,false);}
 };
@@ -305,7 +314,7 @@ $("resetBoardBtn").onclick=()=>{called=[];lastCalledLen=0;claimSentForCount=-1;s
 $("claimBtn").onclick=async()=>{
  const u=currentUser();if(!u||!myCard)return;
  if(roomStatus!=="paused"&&called.length>0&&claimCountAtLastCall!==called.length){
-  setMsg("⚠️ አልፈዋል! ቀጣይ ቁጥር ተጠርቷል፤ Claim ማድረግ አይቻልም።",false);return;
+  setMsg("⚠️ አልፎሃል! ቀጣይ ቁጥር ተጠርቷል፤ Claim ማድረግ አይቻልም።",false);return;
  }
  claimCooldown=true;renderCards();
  try{
