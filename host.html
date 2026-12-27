@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ፕሮ ቢንጎ — አጫዋች (Host)</title>
+<style>
+*{box-sizing:border-box;font-family:"Noto Sans Ethiopic",Arial,sans-serif}
+body{margin:0;background:#0b1220;color:#f8fafc;padding:12px}
+.wrap{max-width:1180px;margin:auto;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:#131d33;padding:12px 16px;border-radius:12px;border:1px solid #1e3a5f}
+.title{margin:0;font-size:1.25rem;color:#38bdf8}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{background:#0b1220;border:1px solid #334155;padding:5px 10px;border-radius:999px;font-size:.82rem;color:#cbd5e1}
+.pill.ok{border-color:#22c55e;color:#86efac}
+button{border:0;border-radius:8px;padding:9px 13px;font-weight:800;cursor:pointer;font-size:.9rem}
+button:disabled{opacity:.45;cursor:not-allowed}
+.g{background:#22c55e;color:#052e16}.b{background:#3b82f6;color:#fff}.y{background:#facc15;color:#0f172a}
+.o{background:#f59e0b;color:#1c1917}.r{background:#ef4444;color:#fff}.s{background:#334155;color:#f8fafc}
+input{background:#0b1220;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:8px 10px;font-size:.92rem}
+.grid2{display:grid;grid-template-columns:1fr 1.3fr;gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}}
+.card{background:#131d33;border:1px solid #1e3a5f;border-radius:12px;padding:14px}
+.card h3{margin:0 0 10px;font-size:1rem;color:#facc15}
+.ball-box{text-align:center;background:#0b1220;border:2px solid #38bdf8;border-radius:12px;padding:16px}
+.ball{font-size:3.2rem;font-weight:900;color:#facc15;line-height:1.1}
+.am{color:#38bdf8;font-size:1.15rem;margin-top:6px}
+.strip{display:flex;flex-wrap:wrap;gap:6px;max-height:92px;overflow:auto;background:#0b1220;padding:8px;border-radius:10px;border:1px solid #1e293b}
+.chip{background:#22c55e;color:#052e16;font-weight:800;padding:4px 8px;border-radius:6px;font-size:.84rem}
+.chip.last{background:#facc15;color:#0f172a}
+.tags{display:flex;flex-wrap:wrap;gap:6px;max-height:130px;overflow:auto;background:#0b1220;padding:8px;border-radius:10px;margin-top:8px}
+.tag{background:#1e293b;border:1px solid #38bdf8;padding:4px 8px;border-radius:6px;font-size:.84rem;cursor:pointer}
+.tag:hover{background:#7f1d1d;border-color:#ef4444}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.kpi{background:#0b1220;padding:10px;border-radius:10px;border-left:4px solid #38bdf8}
+.kpi.win{border-left-color:#22c55e}
+.kpi b{display:block;font-size:1.15rem;margin-top:4px}
+table.bt{width:100%;border-collapse:collapse;margin-top:8px;text-align:center}
+table.bt th,table.bt td{border:1px solid #334155;padding:6px;font-weight:800}
+table.bt th{background:#1e293b;color:#facc15}
+.hit{background:#22c55e;color:#052e16}
+.free{background:#475569;color:#facc15}
+.log{max-height:180px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.log-item{background:#0b1220;border-left:3px solid #38bdf8;padding:8px;border-radius:8px;font-size:.85rem;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.muted{color:#94a3b8;font-size:.84rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="row">
+      <h1 class="title">🎱 ፕሮ ቢንጎ — አጫዋች</h1>
+      <span class="pill ok" id="statusPill">ሁኔታ: ዝግጁ</span>
+      <span class="pill" id="syncPill">Sync: Local</span>
+    </div>
+    <div class="row">
+      <label class="muted">ክፍል:</label>
+      <input id="roomInput" value="ROOM1" style="width:100px;text-transform:uppercase">
+      <button class="b" id="openPlayerBtn">🌐 የተጫዋች ገጽ ክፈት</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div class="row">
+        <button class="g" id="startRoundBtn">🚀 ጨዋታ አስጀምር</button>
+        <button class="b" id="autoBtn">▶ አውቶማቲክ</button>
+        <button class="o" id="stopBtn" disabled>⏸ አቁም</button>
+        <button class="b" id="drawBtn" disabled>🎲 አንድ ቁጥር</button>
+        <button class="s" id="shuffleBtn">🔀 ፈውዝ</button>
+        <button class="y" id="closeBtn" disabled>🏁 ዙር ዝጋ</button>
+        <button class="r" id="resetBtn">↺ አዲስ ጨዋታ</button>
+      </div>
+      <div class="row">
+        <label class="muted">ሰከንድ: <input type="number" id="secInput" value="3" min="1" max="30" style="width:62px"></label>
+        <input type="file" id="audioPicker" accept=".mp3,audio/*" multiple style="display:none">
+        <button class="s" id="pickAudioBtn">📁 MP3 ምረጥ</button>
+      </div>
+    </div>
+    <div class="muted" id="audioNote" style="margin-top:8px">ድምፅ: ./audio/01.mp3 ... 75.mp3 (ወይም በ «MP3 ምረጥ» ይምረጡ)</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>📣 የአሁን ጥሪ</h3>
+      <div class="ball-box">
+        <div class="ball" id="ballCode">--</div>
+        <div class="am" id="ballAm">ለመጀመር «ጨዋታ አስጀምር» ይጫኑ</div>
+      </div>
+      <div class="muted" id="countText" style="margin:8px 0 6px">ተጠርቷል: 0 / 75</div>
+      <div class="strip" id="seqStrip"><span class="muted">ምንም አልተጠራም</span></div>
+    </div>
+
+    <div class="card">
+      <h3>🔍 የካርድ ማረጋገጫ</h3>
+      <div class="row">
+        <input type="number" id="checkInput" min="1" max="400" placeholder="ካርድ (1-400)" style="width:140px">
+        <button class="b" id="checkBtn">ፈትሽ</button>
+        <button class="s" id="pullOnlineBtn">📥 የተያዙ ካርዶች አምጣ</button>
+      </div>
+      <div id="checkBox" class="muted" style="margin-top:10px">የካርድ ቁጥር አስገብተው ይፈትሹ።</div>
+    </div>
+  </div>
+
+  <div class="grid3">
+    <div class="card">
+      <h3>📝 የካርድ ምዝገባ (1-400)</h3>
+      <div class="row">
+        <input type="number" id="regInput" min="1" max="400" placeholder="ካርድ #" style="flex:1">
+        <button class="g" id="regBtn">መዝግብ</button>
+        <button class="r" id="clearCardsBtn">አጽዳ</button>
+      </div>
+      <div class="muted" id="regCount" style="margin-top:8px">ተመዝግበዋል: 0</div>
+      <div class="tags" id="regTags"></div>
+    </div>
+
+    <div class="card">
+      <h3>💰 መደብ እና ደራሽ</h3>
+      <div class="row">
+        <label class="muted">መደብ: <input type="number" id="betInput" value="100" min="0" style="width:100px"></label>
+        <label class="muted">ዙር: <input type="number" id="roundsInput" value="1" min="1" max="20" style="width:70px"></label>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><span class="muted">ተጫዋች</span><b id="kPlayers">0</b></div>
+        <div class="kpi"><span class="muted">ጠቅላላ ገቢ</span><b id="kPool">0.00</b></div>
+        <div class="kpi win"><span class="muted">ደራሽ (80%)</span><b id="kDerash">0.00</b></div>
+        <div class="kpi"><span class="muted">አጫዋች (20%)</span><b id="kHost">0.00</b></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🏆 የኦንላይን Claim ጥያቄዎች</h3>
+      <div class="row" style="margin-bottom:8px">
+        <button class="s" id="refreshClaimsBtn">🔄 አድስ</button>
+      </div>
+      <div class="log" id="claimsBox"><div class="muted">ምንም Claim የለም።</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SB_URL="https://xropyvwefnwrjxmzdvre.supabase.co";
+const SB_KEY="sb_publishable_yycF8YtgS0ldZ0E7R4aBZQ_DNz6m5mr";
+const AM={B:"ቢ",I:"አይ",N:"ኤን",G:"ጂ",O:"ኦ"};
+const ONES=["","አንድ","ሁለት","ሶስት","አራት","አምስት","ስድስት","ሰባት","ስምንት","ዘጠኝ"];
+const TENS=["","አስር","ሃያ","ሰላሳ","አርባ","ሃምሳ","ስልሳ","ሰባ"];
+const $=id=>document.getElementById(id);
+
+let pool=[],called=[],started=false,closed=false,autoTimer=null,audioMap=new Map(),audio=null;
+let cards=new Set(JSON.parse(localStorage.getItem("pb_host_cards")||"[]"));
+
+const letter=n=>n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O";
+const code=n=>letter(n)+String(n).padStart(2,"0");
+const amNum=n=>n<=9?ONES[n]:n===10?"አስር":n<=19?"አስራ "+ONES[n-10]:TENS[Math.floor(n/10)]+(n%10?" "+ONES[n%10]:"");
+const amCall=n=>AM[letter(n)]+" "+amNum(n);
+const roomCode=()=>String($("roomInput").value||"ROOM1").trim().toUpperCase()||"ROOM1";
+
+function shuffleArr(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function initPool(){pool=shuffleArr(Array.from({length:75},(_,i)=>i+1));}
+initPool();
+
+function mulberry32(s){let a=s>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function cardGrid(id){
+ const rng=mulberry32(id*9973+1337);
+ const cols=[1,2,3,4,5].map(c=>{
+  const min=(c-1)*15+1,max=c*15,arr=[];
+  for(let i=min;i<=max;i++)arr.push(i);
+  shuffleArr(arr);
+  return arr.slice(0,5);
+ });
+ cols[2][2]="FREE";
+ return cols;
+}
+function checkCard(id){
+ const cols=cardGrid(id),set=new Set(called);
+ const hit=Array.from({length:5},(_,r)=>Array.from({length:5},(_,c)=>cols[c][r]==="FREE"||set.has(cols[c][r])));
+ const wins=[];
+ for(let r=0;r<5;r++)if(hit[r].every(Boolean))wins.push("መስመር "+(r+1));
+ for(let c=0;c<5;c++)if(hit.every(row=>row[c]))wins.push("አምድ "+["B","I","N","G","O"][c]);
+ if([0,1,2,3,4].every(i=>hit[i][i]))wins.push("ሰያፍ \\");
+ if([0,1,2,3,4].every(i=>hit[i][4-i]))wins.push("ሰያፍ /");
+ return {cols,hit,wins};
+}
+
+function playNumAudio(n){
+ const key=String(n).padStart(2,"0")+".mp3";
+ const src=audioMap.get(key)||audioMap.get(String(n)+".mp3")||`./audio/${key}`;
+ if(audio){try{audio.pause();}catch(_){}}
+ audio=new Audio(src);
+ audio.play().then(()=>$("audioNote").textContent="ድምፅ: "+src).catch(()=>$("audioNote").textContent="⚠️ MP3 አልተገኘም ("+src+")");
+}
+
+function saveLocalCards(){localStorage.setItem("pb_host_cards",JSON.stringify([...cards]));}
+
+async function sb(path,opts={}){
+ const r=await fetch(`${SB_URL}/rest/v1/${path}`,{
+  ...opts,
+  headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json","Prefer":"return=representation",...(opts.headers||{})}
+ });
+ if(!r.ok)throw new Error(await r.text());
+ const t=await r.text();return t?JSON.parse(t):null;
+}
+
+async function pushRoom(){
+ const status=closed?"closed":(started?"playing":"waiting");
+ const bet=(Number($("betInput").value||0)/Math.max(1,Number($("roundsInput").value||1)));
+ const payload={room_code:roomCode(),status,bet_amount:bet,called_numbers:called,updated_at:new Date().toISOString()};
+ localStorage.setItem("pro_bingo_live_"+roomCode(),JSON.stringify(payload));
+ try{
+  const pat=await sb(`bingo_rooms?room_code=eq.${encodeURIComponent(roomCode())}`,{method:"PATCH",body:JSON.stringify(payload)});
+  if(!Array.isArray(pat)||!pat.length)await sb("bingo_rooms",{method:"POST",body:JSON.stringify(payload)});
+  $("syncPill").textContent="Sync: Live ✅";$("syncPill").className="pill ok";
+ }catch(_){$("syncPill").textContent="Sync: Local";$("syncPill").className="pill";}
+}
+
+function render(){
+ const last=called[called.length-1];
+ $("ballCode").textContent=last?code(last):"--";
+ $("ballAm").textContent=last?amCall(last):(closed?"ዙሩ ተዘግቷል":started?"ለመጥራት ዝግጁ":"ለመጀመር «ጨዋታ አስጀምር» ይጫኑ");
+ $("countText").textContent=`ተጠርቷል: ${called.length} / 75`;
+ $("seqStrip").innerHTML=called.length?called.map((n,i)=>`<span class="chip ${i===called.length-1?"last":""}">${code(n)}</span>`).join(""):`<span class="muted">ምንም አልተጠራም</span>`;
+ $("statusPill").textContent="ሁኔታ: "+(closed?"ተዘግቷል":started?"በሂደት":"ዝግጁ");
+
+ $("autoBtn").disabled=!started||closed||!!autoTimer;
+ $("drawBtn").disabled=!started||closed||!!autoTimer;
+ $("stopBtn").disabled=!autoTimer;
+ $("closeBtn").disabled=!called.length||closed;
+
+ $("regCount").textContent=`ተመዝግበዋል: ${cards.size}`;
+ $("regTags").innerHTML=[...cards].sort((a,b)=>a-b).map(id=>`<span class="tag" data-id="${id}">#${id} ✕</span>`).join("");
+
+ const bet=Number($("betInput").value||0),rounds=Math.max(1,Number($("roundsInput").value||1));
+ const poolAmt=(bet/rounds)*cards.size;
+ $("kPlayers").textContent=cards.size;
+ $("kPool").textContent=poolAmt.toFixed(2);
+ $("kDerash").textContent=(poolAmt*0.8).toFixed(2);
+ $("kHost").textContent=(poolAmt*0.2).toFixed(2);
+}
+
+function drawOne(){
+ if(!started||closed||!pool.length)return;
+ const n=pool.pop();
+ called.push(n);
+ playNumAudio(n);
+ render();
+ pushRoom();
+ if(!pool.length)closeRound();
+}
+
+function startAuto(){
+ if(!started||closed||autoTimer)return;
+ drawOne();
+ const ms=Math.max(1000,Number($("secInput").value||3)*1000);
+ autoTimer=setInterval(()=>{if(!started||closed||!pool.length){stopAuto();return;}drawOne();},ms);
+ render();
+}
+function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null;}render();}
+function closeRound(){stopAuto();closed=true;started=false;render();pushRoom();}
+
+function resetAll(){
+ stopAuto();pool=shuffleArr(Array.from({length:75},(_,i)=>i+1));
+ called=[];started=false;closed=false;render();pushRoom();
+}
+
+$("startRoundBtn").onclick=()=>{if(!cards.size){alert("መጀመሪያ ካርድ ይመዝግቡ");return;}closed=false;started=true;render();pushRoom();};
+$("autoBtn").onclick=startAuto;
+$("stopBtn").onclick=stopAuto;
+$("drawBtn").onclick=drawOne;
+$("shuffleBtn").onclick=()=>{shuffleArr(pool);$("audioNote").textContent="🔀 ቀሪ ቁጥሮች ተፈውዘዋል";};
+$("closeBtn").onclick=closeRound;
+$("resetBtn").onclick=resetAll;
+
+$("regBtn").onclick=()=>{const id=Number($("regInput").value);if(id>=1&&id<=400){cards.add(id);saveLocalCards();$("regInput").value="";render();}};
+$("clearCardsBtn").onclick=()=>{cards.clear();saveLocalCards();render();};
+$("regTags").onclick=e=>{const t=e.target.closest(".tag");if(!t)return;cards.delete(Number(t.dataset.id));saveLocalCards();render();};
+$("betInput").oninput=$("roundsInput").oninput=render;
+
+$("checkBtn").onclick=()=>{
+ const id=Number($("checkInput").value);
+ if(!(id>=1&&id<=400))return;
+ const {cols,hit,wins}=checkCard(id);
+ let h=`<b>ካርድ #${id}</b> ${cards.has(id)?"(ተመዝግቧል)":"(አልተመዘገበም)"}`;
+ h+=`<table class="bt"><tr><th>B</th><th>I</th><th>N</th><th>G</th><th>O</th></tr>`;
+ for(let r=0;r<5;r++){h+="<tr>";for(let c=0;c<5;c++){const v=cols[c][r];h+=v==="FREE"?`<td class="free">FREE</td>`:`<td class="${hit[r][c]?"hit":""}">${v}</td>`;}h+="</tr>";}
+ h+=`</table><div style="margin-top:8px;color:${wins.length?"#4ade80":"#94a3b8"}">${wins.length?"🏆 አሸናፊ: "+wins.join(", "):"ገና አላሸነፈም"}</div>`;
+ $("checkBox").innerHTML=h;
+};
+
+$("pickAudioBtn").onclick=()=>$("audioPicker").click();
+$("audioPicker").onchange=e=>{
+ audioMap.clear();
+ for(const f of e.target.files)audioMap.set(f.name.toLowerCase(),URL.createObjectURL(f));
+ $("audioNote").textContent=`✅ ${audioMap.size} MP3 ተመርጠዋል`;
+};
+
+$("openPlayerBtn").onclick=()=>{
+ const r=encodeURIComponent(roomCode());
+ window.open(`player.html?room=${r}`,"_blank");
+};
+
+$("pullOnlineBtn").onclick=async()=>{
+ try{
+  const rows=await sb(`bingo_room_cards?room_code=eq.${encodeURIComponent(roomCode())}&select=card_id`);
+  (rows||[]).forEach(x=>{if(x.card_id>=1&&x.card_id<=400)cards.add(Number(x.card_id));});
+  saveLocalCards();render();
+  alert(`✅ ${rows.length} የኦንላይን ካርዶች ገብተዋል`);
+ }catch(e){alert("ማምጣት አልተቻለም: "+e.message);}
+};
+
+async function loadClaims(){
+ try{
+  const rows=await sb(`bingo_claims?room_code=eq.${encodeURIComponent(roomCode())}&status=eq.pending&order=created_at.desc&limit=15`);
+  $("claimsBox").innerHTML=(rows&&rows.length)?rows.map(c=>`
+   <div class="log-item">
+    <span><b>${c.player_name}</b> • #${c.card_id}</span>
+    <span class="row">
+     <button class="b" style="padding:4px 8px;font-size:.78rem" onclick="document.getElementById('checkInput').value=${c.card_id};document.getElementById('checkBtn').click()">ፈትሽ</button>
+     <button class="g" style="padding:4px 8px;font-size:.78rem" onclick="resolveClaim('${c.id}','approved')">አጽድቅ</button>
+     <button class="r" style="padding:4px 8px;font-size:.78rem" onclick="resolveClaim('${c.id}','rejected')">ሰርዝ</button>
+    </span>
+   </div>`).join(""):`<div class="muted">ምንም Claim የለም።</div>`;
+ }catch(_){}
+}
+window.resolveClaim=async(id,status)=>{
+ await sb(`bingo_claims?id=eq.${encodeURIComponent(id)}`,{method:"PATCH",body:JSON.stringify({status})});
+ loadClaims();
+};
+$("refreshClaimsBtn").onclick=loadClaims;
+
+render();
+pushRoom();
+loadClaims();
+</script>
+</body>
+</html>
