@@ -13,6 +13,8 @@ body{margin:0;background:#0b1220;color:#f8fafc;padding:12px}
 .title{margin:0;font-size:1.2rem;color:#38bdf8}
 .notice{display:none;padding:12px 14px;border-radius:12px;font-weight:800;border:2px solid #38bdf8;background:#0f172a;color:#e0f2fe}
 .notice.show{display:block}.notice.closed{border-color:#ef4444;background:#450a0a;color:#fecaca}.notice.warn{border-color:#f59e0b;background:#451a03;color:#fde68a}.notice.ok{border-color:#22c55e;background:#052e16;color:#86efac}
+.winner-box{display:none;padding:14px 16px;border-radius:12px;border:2px solid #facc15;background:linear-gradient(135deg,#14532d,#0f172a);color:#fef08a;font-weight:800}
+.winner-box.show{display:block}
 .ball-box{text-align:center;background:#0b1220;border:2px solid #38bdf8;border-radius:12px;padding:16px}
 .ball{font-size:3.2rem;font-weight:900;color:#facc15;line-height:1.1}
 .am{color:#38bdf8;font-size:1.15rem;margin-top:6px}
@@ -43,6 +45,7 @@ table.bt th{background:#1e293b;color:#facc15}
 </head>
 <body>
 <div class="wrap">
+  <div class="winner-box" id="winnerBox"></div>
   <div class="notice" id="liveNotice"></div>
 
   <div class="card top">
@@ -137,7 +140,7 @@ const $=id=>document.getElementById(id);
 const roomCode=(new URLSearchParams(location.search).get("room")||"ROOM1").toUpperCase();
 let soundOn=true,autoDaub=true,lastCalledLen=0,lastStatus="",called=[],roomStatus="waiting",betAmount=0,roomPattern="line1",roomRoundId="";
 let taken=new Set(),myCards=new Set(),manualMarks=new Set(),claimSentMap=new Map(),txStatusMap=new Map(),claimStatusMap=new Map();
-let audio=null,boardClearedLocally=false,pendingCardOps=new Set();
+let audio=null,boardClearedLocally=false,pendingCardOps=new Set(),lastWinnerId=null;
 
 let users=JSON.parse(localStorage.getItem("pb_users_v1")||"{}");
 let session=JSON.parse(localStorage.getItem("pb_session_v1")||"null");
@@ -154,6 +157,17 @@ function setMsg(t,ok=true){$("msg").className="muted "+(ok?"ok":"warn");$("msg")
 function saveAuth(){localStorage.setItem("pb_users_v1",JSON.stringify(users));localStorage.setItem("pb_session_v1",JSON.stringify(session));localStorage.setItem("pb_txs_v1",JSON.stringify(txs));}
 function currentUser(){return session&&users[session.phone]?users[session.phone]:null;}
 const playerLabel=u=>`${u.name} (${u.phone})`;
+
+function renderWinner(ann){
+ const el=$("winnerBox");
+ if(!ann||!ann.text){el.className="winner-box";el.textContent="";return;}
+ el.className="winner-box show";
+ el.innerHTML=`<div>${ann.text}</div>`;
+ if(ann.id && ann.id!==lastWinnerId){
+  lastWinnerId=ann.id;
+  showNotice(ann.text,"ok");
+ }
+}
 
 function renderAuth(){
  const u=currentUser();
@@ -262,21 +276,22 @@ function cardGrid(id){
  cols[2][2]="FREE";
  return cols;
 }
-function checkCardWin(id){
+function getCardWinLines(id){
  const cols=cardGrid(id),set=new Set(called);
  const hit=Array.from({length:5},(_,r)=>Array.from({length:5},(_,c)=>cols[c][r]==="FREE"||set.has(cols[c][r])));
- let lines=0;
- for(let r=0;r<5;r++)if(hit[r].every(Boolean))lines++;
- for(let c=0;c<5;c++)if(hit.every(row=>row[c]))lines++;
- if([0,1,2,3,4].every(i=>hit[i][i]))lines++;
- if([0,1,2,3,4].every(i=>hit[i][4-i]))lines++;
+ const lines=[];
+ for(let r=0;r<5;r++)if(hit[r].every(Boolean))lines.push(`መስመር ${r+1} (ወደ ጎን)`);
+ for(let c=0;c<5;c++)if(hit.every(row=>row[c]))lines.push(`አምድ ${["B","I","N","G","O"][c]} (ወደ ላይ/ታች)`);
+ if([0,1,2,3,4].every(i=>hit[i][i]))lines.push("ሰያፍ \\");
+ if([0,1,2,3,4].every(i=>hit[i][4-i]))lines.push("ሰያፍ /");
  const corners=hit[0][0]&&hit[0][4]&&hit[4][0]&&hit[4][4];
  const full=hit.every(row=>row.every(Boolean));
- if(roomPattern==="line2")return lines>=2;
- if(roomPattern==="corners")return corners;
- if(roomPattern==="full")return full;
- return lines>=1;
+ if(roomPattern==="line2")return lines.length>=2?lines:[];
+ if(roomPattern==="corners")return corners?["4ቱ ማዕዘናት"]:[];
+ if(roomPattern==="full")return full?["ሙሉ ካርድ"]:[];
+ return lines.length>=1?lines:[];
 }
+const checkCardWin=id=>getCardWinLines(id).length>0;
 
 function renderBoard(){
  const shownCalled=boardClearedLocally?[]:called;
@@ -302,9 +317,9 @@ function renderCards(){
  if(!myCards.size){$("myCardBox").innerHTML='<div class="muted">ከታች ካርድ ይምረጡ።</div>';return;}
  const set=new Set(boardClearedLocally?[]:called);
  $("myCardBox").innerHTML=[...myCards].sort((a,b)=>a-b).map(id=>{
-  const cols=cardGrid(id),isWin=checkCardWin(id);
+  const cols=cardGrid(id),winLines=getCardWinLines(id),isWin=winLines.length>0;
   const already=claimSentMap.get(id)===called.length;
-  let h=`<div class="mc-box"><div class="top" style="margin-bottom:4px"><b>ካርድ #${id} ${isWin?"<span style='color:#4ade80'>🏆 ቢንጎ!</span>":""}</b>
+  let h=`<div class="mc-box"><div class="top" style="margin-bottom:4px"><b>ካርድ #${id} ${isWin?`<span style='color:#4ade80'>🏆 ${winLines.join(", ")}</span>`:""}</b>
    <div style="display:flex;gap:5px">
     <button class="r" style="padding:4px 8px;font-size:.75rem" onclick="removeMyCard(${id})" ${(roomStatus==="playing"&&called.length>0)||pendingCardOps.has(id)?"disabled":""}>🗑</button>
     <button class="y" style="padding:4px 8px;font-size:.75rem" onclick="sendClaim(${id})" ${(!u||roomStatus==="closed"||already)?"disabled":""}>🏆 Claim</button>
@@ -339,23 +354,24 @@ window.removeMyCard=async id=>{
 window.sendClaim=async id=>{
  const u=currentUser();if(!u)return;
  if(roomStatus==="closed"){showNotice("ቢንጎ ዘግተሃል","closed");return;}
- if(!checkCardWin(id)){setMsg(`ካርድ #${id} በ${patLabel(roomPattern)} ገና አላሸነፈም!`,false);return;}
+ const winLines=getCardWinLines(id);
+ if(!winLines.length){setMsg(`ካርድ #${id} በ${patLabel(roomPattern)} ገና አላሸነፈም!`,false);return;}
  try{
   await sb("bingo_claims",{method:"POST",body:JSON.stringify({room_code:roomCode,card_id:id,player_name:playerLabel(u),status:"pending"})});
-  claimSentMap.set(id,called.length);renderCards();setMsg(`Claim ለካርድ #${id} ተልኳል።`);
+  claimSentMap.set(id,called.length);renderCards();setMsg(`Claim ለካርድ #${id} (${winLines.join(", ")}) ተልኳል።`);
  }catch(err){setMsg("Claim መላክ አልተቻለም: "+err.message,false);}
 };
 
 async function syncState(){
  const local=localStorage.getItem("pro_bingo_live_"+roomCode);
- if(local){try{const p=JSON.parse(local);roomStatus=p.status||roomStatus;called=p.called_numbers||called;betAmount=p.bet_amount??betAmount;if(p.pattern)roomPattern=p.pattern;}catch(_){}}
+ if(local){try{const p=JSON.parse(local);roomStatus=p.status||roomStatus;called=p.called_numbers||called;betAmount=p.bet_amount??betAmount;if(p.pattern)roomPattern=p.pattern;if(p.winner_announcement)renderWinner(p.winner_announcement);}catch(_){}}
  try{
   const rooms=await sb(`bingo_rooms?room_code=eq.${encodeURIComponent(roomCode)}&select=*`);
   if(rooms&&rooms[0]){
    const r=rooms[0];
    if(r.round_id && r.round_id!==roomRoundId){
     roomRoundId=r.round_id;
-    claimSentMap.clear();manualMarks.clear();boardClearedLocally=false;lastCalledLen=0;
+    claimSentMap.clear();manualMarks.clear();boardClearedLocally=false;lastCalledLen=0;lastWinnerId=null;
    }
    roomStatus=r.status;
    const nextCalled=r.called_numbers||[];
@@ -363,6 +379,7 @@ async function syncState(){
    called=nextCalled;
    betAmount=r.bet_amount??betAmount;
    if(r.pattern)roomPattern=r.pattern;
+   renderWinner(r.winner_announcement||null);
   }
   const rc=await sb(`bingo_room_cards?room_code=eq.${encodeURIComponent(roomCode)}&select=card_id,player_name`);
   const u=currentUser();
@@ -399,7 +416,7 @@ $("cards400").onclick=async e=>{
  myCards.add(id);taken.delete(id);renderCards();
  try{
   await sb("bingo_room_cards",{method:"POST",body:JSON.stringify({room_code:roomCode,card_id:id,player_name:playerLabel(u)})});
-  setMsg(`ካርድ #${id} ተይዟል።`);
+  setMsg(`ካርድ #${id} ተይዟል፤ ወደ አጫዋች በቀጥታ ተልኳል።`);
  }catch(err){
   myCards.delete(id);
   setMsg("ካርድ ማስቀመጥ አልተቻለም: "+err.message,false);
