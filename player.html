@@ -41,9 +41,25 @@ table.bt th{background:#1e293b;color:#facc15}
 .muted{color:#94a3b8;font-size:.84rem}.warn{color:#fde047}.ok{color:#86efac}
 .tx-list{max-height:130px;overflow:auto;display:flex;flex-direction:column;gap:5px;margin-top:8px}
 .tx-item{background:#0b1220;padding:7px 9px;border-radius:7px;font-size:.82rem;display:flex;justify-content:space-between;gap:6px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,.82);display:none;align-items:center;justify-content:center;padding:16px;z-index:9999}
+.modal-backdrop.show{display:flex}
+.modal-card{width:100%;max-width:460px;background:#131d33;border:2px solid #facc15;border-radius:16px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.65)}
+.modal-title{margin:0 0 8px;font-size:1.15rem;color:#facc15}
+.modal-body{font-size:1rem;line-height:1.55;color:#f8fafc;white-space:pre-line}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 </style>
 </head>
 <body>
+<div class="modal-backdrop" id="playerPopup">
+  <div class="modal-card">
+    <h3 class="modal-title" id="playerPopupTitle">📢 ማሳወቂያ</h3>
+    <div class="modal-body" id="playerPopupBody"></div>
+    <div class="modal-actions">
+      <button class="y" id="playerPopupCloseBtn" type="button">እሺ / ዝጋ</button>
+    </div>
+  </div>
+</div>
+
 <div class="wrap">
   <div class="winner-box" id="winnerBox"></div>
   <div class="notice" id="liveNotice"></div>
@@ -139,8 +155,8 @@ const $=id=>document.getElementById(id);
 
 const roomCode=(new URLSearchParams(location.search).get("room")||"ROOM1").toUpperCase();
 let soundOn=true,autoDaub=true,lastCalledLen=0,lastStatus="",called=[],roomStatus="waiting",betAmount=0,roomPattern="line1",roomRoundId="";
-let taken=new Set(),myCards=new Set(),manualMarks=new Set(),claimSentMap=new Map(),txStatusMap=new Map(),claimStatusMap=new Map();
-let audio=null,boardClearedLocally=false,pendingCardOps=new Set(),lastWinnerId=null;
+let taken=new Set(),myCards=new Set(),cardOwners=new Map(),manualMarks=new Set(),claimSentMap=new Map(),txStatusMap=new Map(),claimStatusMap=new Map();
+let audio=null,boardClearedLocally=false,pendingCardOps=new Set(),lastPopupId=null,autoDetectedKeys=new Set();
 
 let users=JSON.parse(localStorage.getItem("pb_users_v1")||"{}");
 let session=JSON.parse(localStorage.getItem("pb_session_v1")||"null");
@@ -151,6 +167,13 @@ const code=n=>letter(n)+String(n).padStart(2,"0");
 const amNum=n=>n<=9?ONES[n]:n===10?"አስር":n<=19?"አስራ "+ONES[n-10]:TENS[Math.floor(n/10)]+(n%10?" "+ONES[n%10]:"");
 const amCall=n=>AM[letter(n)]+" "+amNum(n);
 const patLabel=p=>p==="line2"?"2 መስመር":p==="corners"?"4ቱ ማዕዘናት":p==="full"?"ሙሉ ካርድ":"1 መስመር";
+
+function openPlayerPopup(title,body){
+ $("playerPopupTitle").textContent=title;
+ $("playerPopupBody").textContent=body;
+ $("playerPopup").classList.add("show");
+}
+$("playerPopupCloseBtn").onclick=()=>$("playerPopup").classList.remove("show");
 
 function showNotice(text,kind="info"){const el=$("liveNotice");el.className="notice show "+kind;el.textContent=text;}
 function setMsg(t,ok=true){$("msg").className="muted "+(ok?"ok":"warn");$("msg").textContent=t;showNotice(t,ok?"ok":"warn");}
@@ -163,9 +186,9 @@ function renderWinner(ann){
  if(!ann||!ann.text){el.className="winner-box";el.textContent="";return;}
  el.className="winner-box show";
  el.innerHTML=`<div>${ann.text}</div>`;
- if(ann.id && ann.id!==lastWinnerId){
-  lastWinnerId=ann.id;
-  showNotice(ann.text,"ok");
+ if(ann.id && ann.id!==lastPopupId){
+  lastPopupId=ann.id;
+  openPlayerPopup(ann.title||"📢 የክፍሉ ማሳወቂያ",ann.text);
  }
 }
 
@@ -235,7 +258,7 @@ async function syncWallet(){
    rows.forEach(r=>{
     const prev=txStatusMap.get(String(r.id));
     if(prev && prev!==r.status && r.status!=="pending"){
-     showNotice(`${r.tx_type} (${Number(r.amount).toFixed(2)} ብር) ${r.status==="approved"?"ጸድቋል":"ውድቅ ተደርጓል"}።`,r.status==="approved"?"ok":"warn");
+     openPlayerPopup("💳 የዋሌት ማሳወቂያ",`${r.tx_type} (${Number(r.amount).toFixed(2)} ብር) ${r.status==="approved"?"ጸድቋል":"ውድቅ ተደርጓል"}።`);
     }
     txStatusMap.set(String(r.id),r.status);
    });
@@ -254,7 +277,10 @@ async function syncClaimStatus(){
   (rows||[]).forEach(c=>{
    const prev=claimStatusMap.get(String(c.id));
    if(prev && prev!==c.status && c.status!=="pending"){
-    showNotice(c.status==="approved"?`🏆 ቢንጎ Claim ለካርድ #${c.card_id} ጸድቋል!`:`❌ Claim ለካርድ #${c.card_id} ውድቅ ተደርጓል።`,c.status==="approved"?"ok":"warn");
+    openPlayerPopup(
+     c.status==="approved"?"🏆 Claim ጸድቋል!":"❌ Claim ውድቅ ሆኗል",
+     c.status==="approved"?`ቢንጎ Claim ለካርድ #${c.card_id} ጸድቋል!`:`Claim ለካርድ #${c.card_id} ውድቅ ተደርጓል።`
+    );
    }
    claimStatusMap.set(String(c.id),c.status);
   });
@@ -292,6 +318,24 @@ function getCardWinLines(id){
  return lines.length>=1?lines:[];
 }
 const checkCardWin=id=>getCardWinLines(id).length>0;
+
+function autoDetectBingoPopups(){
+ if(!called.length || roomStatus==="closed")return;
+ const allIds=[...new Set([...myCards,...taken])];
+ for(const id of allIds){
+  const lines=getCardWinLines(id);
+  if(!lines.length)continue;
+  const owner=cardOwners.get(id)||(myCards.has(id)?playerLabel(currentUser()):"ተጫዋች");
+  const key=`${roomRoundId}:${id}:${lines.join("|")}`;
+  if(autoDetectedKeys.has(key))continue;
+  autoDetectedKeys.add(key);
+  openPlayerPopup(
+   "⚡ ቢንጎ ተዘግቷል! (Auto-Detected)",
+   `${owner}\nካርድ #${id} በ ${lines.join(", ")} ዘግቷል / ቢንጎ ብሏል!\n(የመጨረሻ ማረጋገጫ በአጫዋች ይጸድቃል)`
+  );
+  break;
+ }
+}
 
 function renderBoard(){
  const shownCalled=boardClearedLocally?[]:called;
@@ -371,7 +415,7 @@ async function syncState(){
    const r=rooms[0];
    if(r.round_id && r.round_id!==roomRoundId){
     roomRoundId=r.round_id;
-    claimSentMap.clear();manualMarks.clear();boardClearedLocally=false;lastCalledLen=0;lastWinnerId=null;
+    claimSentMap.clear();manualMarks.clear();boardClearedLocally=false;lastCalledLen=0;lastPopupId=null;autoDetectedKeys.clear();
    }
    roomStatus=r.status;
    const nextCalled=r.called_numbers||[];
@@ -383,15 +427,16 @@ async function syncState(){
   }
   const rc=await sb(`bingo_room_cards?room_code=eq.${encodeURIComponent(roomCode)}&select=card_id,player_name`);
   const u=currentUser();
-  const nextTaken=new Set(),nextMine=new Set();
+  const nextTaken=new Set(),nextMine=new Set(),nextOwners=new Map();
   (rc||[]).forEach(x=>{
    const cid=Number(x.card_id);
    if(!(cid>=1&&cid<=400))return;
+   nextOwners.set(cid,x.player_name||"Player");
    if(u && x.player_name===playerLabel(u))nextMine.add(cid);
    else nextTaken.add(cid);
   });
   pendingCardOps.forEach(cid=>{if(myCards.has(cid))nextMine.add(cid);else nextTaken.delete(cid);});
-  taken=nextTaken;myCards=nextMine;
+  taken=nextTaken;myCards=nextMine;cardOwners=nextOwners;
  }catch(_){}
  if(roomStatus!==lastStatus){
   if(roomStatus==="closed")showNotice("ቢንጎ ዘግተሃል","closed");
@@ -400,6 +445,7 @@ async function syncState(){
  }
  if(called.length>lastCalledLen){playNum(called[called.length-1]);}
  lastCalledLen=called.length;
+ autoDetectBingoPopups();
  renderBoard();renderCards();
  await syncWallet();await syncClaimStatus();
 }
