@@ -15,13 +15,16 @@ body{margin:0;background:#0b1220;color:#f8fafc;padding:12px}
 .notice.show{display:block}.notice.closed{border-color:#ef4444;background:#450a0a;color:#fecaca}.notice.warn{border-color:#f59e0b;background:#451a03;color:#fde68a}.notice.ok{border-color:#22c55e;background:#052e16;color:#86efac}
 .winner-box{display:none;padding:14px 16px;border-radius:12px;border:2px solid #facc15;background:linear-gradient(135deg,#14532d,#0f172a);color:#fef08a;font-weight:800}
 .winner-box.show{display:block}
+.room-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#0b1220;border:1px solid #1e293b;border-radius:10px;padding:10px 12px}
+.stake-btn{background:#1e293b;color:#f8fafc;border:1px solid #475569;padding:6px 11px;border-radius:8px;font-size:.82rem;font-weight:800}
+.stake-btn.active{background:#facc15;color:#0f172a;border-color:#facc15}
 .ball-box{text-align:center;background:#0b1220;border:2px solid #38bdf8;border-radius:12px;padding:16px}
 .ball{font-size:3.2rem;font-weight:900;color:#facc15;line-height:1.1}
 .am{color:#38bdf8;font-size:1.15rem;margin-top:6px}
 button{border:0;border-radius:8px;padding:9px 13px;font-weight:800;cursor:pointer}
 button:disabled{opacity:.45;cursor:not-allowed}
 .g{background:#22c55e;color:#052e16}.b{background:#3b82f6;color:#fff}.y{background:#facc15;color:#0f172a}.s{background:#334155;color:#f8fafc}.r{background:#ef4444;color:#fff}.o{background:#f59e0b;color:#1c1917}
-input{background:#0b1220;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:8px 10px}
+input,textarea{background:#0b1220;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:8px 10px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:650px){.grid2{grid-template-columns:1fr}}
 .called-seq{display:flex;flex-wrap:wrap;gap:6px;max-height:120px;overflow:auto;background:#0b1220;padding:10px;border-radius:10px;border:1px solid #1e293b;margin-top:8px}
@@ -39,11 +42,14 @@ table.bt th{background:#1e293b;color:#facc15}
 .cbtn.mine{background:#14532d;border-color:#22c55e;color:#86efac}
 .pill{background:#0b1220;border:1px solid #22c55e;color:#86efac;padding:5px 10px;border-radius:999px;font-size:.84rem;font-weight:800}
 .muted{color:#94a3b8;font-size:.84rem}.warn{color:#fde047}.ok{color:#86efac}
-.tx-list{max-height:130px;overflow:auto;display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.tx-list{max-height:140px;overflow:auto;display:flex;flex-direction:column;gap:5px;margin-top:8px}
 .tx-item{background:#0b1220;padding:7px 9px;border-radius:7px;font-size:.82rem;display:flex;justify-content:space-between;gap:6px}
+.pay-box{background:#0b1220;border:1px solid #334155;border-radius:10px;padding:9px 10px;margin-bottom:8px;font-size:.84rem;line-height:1.6}
+.pay-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid #1e293b;border-radius:8px;margin-bottom:6px;cursor:pointer}
+.pay-row.active{border-color:#facc15;background:#1e293b}
 .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,.82);display:none;align-items:center;justify-content:center;padding:16px;z-index:9999}
 .modal-backdrop.show{display:flex}
-.modal-card{width:100%;max-width:460px;background:#131d33;border:2px solid #facc15;border-radius:16px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.65)}
+.modal-card{width:100%;max-width:490px;background:#131d33;border:2px solid #facc15;border-radius:16px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.65);max-height:90vh;overflow:auto}
 .modal-title{margin:0 0 8px;font-size:1.15rem;color:#facc15}
 .modal-body{font-size:1rem;line-height:1.55;color:#f8fafc;white-space:pre-line}
 .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
@@ -60,6 +66,62 @@ table.bt th{background:#1e293b;color:#facc15}
   </div>
 </div>
 
+<div class="modal-backdrop" id="walletModal">
+  <div class="modal-card">
+    <div class="top" style="margin-bottom:10px">
+      <h3 class="modal-title" id="walletModalTitle" style="margin:0">💳 የክፍያ እና ኪስ ማዕከል</h3>
+      <button class="s" id="closeWalletModalBtn" type="button" style="padding:5px 10px;font-size:.8rem">✕</button>
+    </div>
+
+    <div id="depositPanel" style="background:#0b1220;padding:12px;border-radius:10px;border:1px solid #1e293b">
+      <div style="font-weight:800;color:#86efac;margin-bottom:6px">1. ወደዚህ አካውንት ብር ይላኩ</div>
+      <div class="pay-box">
+        <div class="pay-row active" data-method="CBE" onclick="selectPayMethod('CBE','10009754546')">
+          <span><b>CBE (ንግድ ባንክ):</b> 10009754546</span>
+          <button class="s" type="button" onclick="event.stopPropagation();copyText('10009754546')" style="padding:3px 8px;font-size:.75rem">ቅዳ</button>
+        </div>
+        <div class="pay-row" data-method="Telebirr" onclick="selectPayMethod('Telebirr','097741816')">
+          <span><b>Telebirr:</b> 097741816</span>
+          <button class="s" type="button" onclick="event.stopPropagation();copyText('097741816')" style="padding:3px 8px;font-size:.75rem">ቅዳ</button>
+        </div>
+        <div class="pay-row" data-method="Abyssinia" onclick="selectPayMethod('Abyssinia','116567')">
+          <span><b>Bank of Abyssinia:</b> 116567</span>
+          <button class="s" type="button" onclick="event.stopPropagation();copyText('116567')" style="padding:3px 8px;font-size:.75rem">ቅዳ</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+        <button class="s" type="button" onclick="setDepAmt(10)" style="padding:5px 9px;font-size:.78rem">10 ብር</button>
+        <button class="s" type="button" onclick="setDepAmt(50)" style="padding:5px 9px;font-size:.78rem">50 ብር</button>
+        <button class="s" type="button" onclick="setDepAmt(100)" style="padding:5px 9px;font-size:.78rem">100 ብር</button>
+        <button class="s" type="button" onclick="setDepAmt(200)" style="padding:5px 9px;font-size:.78rem">200 ብር</button>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <input id="depAmt" type="number" min="1" placeholder="2. የላኩት መጠን (ብር)">
+        <textarea id="depRef" rows="3" placeholder="3. የደረሰዎት SMS ወይም የትራንዛክሽን ቁጥር / ሙሉ ቴክስት ያስገቡ"></textarea>
+        <label class="s" style="text-align:center;padding:8px;border:1px dashed #475569;cursor:pointer">
+          📎 ወይም የደረሰኝ ፎቶ (Screenshot) ያያይዙ
+          <input id="depProofFile" type="file" accept="image/*" style="display:none">
+        </label>
+        <div id="depProofPreview" class="muted">ምንም Screenshot አልተያያዘም።</div>
+        <button class="y" id="depBtn" style="color:#0f172a">የዲፖዚት ጥያቄ ላክ</button>
+      </div>
+    </div>
+
+    <div id="withdrawPanel" style="background:#0b1220;padding:12px;border-radius:10px;border:1px solid #1e293b;display:none">
+      <div style="font-weight:800;color:#fde047;margin-bottom:6px">➖ Withdraw (ወደ ቴሌብር / ባንክ አውጣ)</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <input id="wdAmt" type="number" min="1" placeholder="መጠን (ብር)" style="width:110px">
+        <input id="wdPhone" placeholder="Telebirr ስልክ / ሂሳብ" style="flex:1;min-width:120px">
+        <button class="y" id="wdBtn">ጠይቅ</button>
+      </div>
+    </div>
+
+    <div class="tx-list" id="txList"></div>
+  </div>
+</div>
+
 <div class="wrap">
   <div class="winner-box" id="winnerBox"></div>
   <div class="notice" id="liveNotice"></div>
@@ -71,6 +133,8 @@ table.bt th{background:#1e293b;color:#facc15}
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <span class="pill" id="balPill">💼 0.00 ብር</span>
+      <button class="g" id="openDepModalBtn" type="button" style="padding:7px 11px;font-size:.82rem">➕ Deposit</button>
+      <button class="y" id="openWdModalBtn" type="button" style="padding:7px 11px;font-size:.82rem">➖ Withdraw</button>
       <button class="b" id="autoDaubBtn">⚡ Auto-Daub: በርቷል</button>
       <button class="s" id="soundBtn">🔊 ድምፅ: በርቷል</button>
       <button class="s" id="refreshBtn">🔄 አድስ</button>
@@ -80,39 +144,30 @@ table.bt th{background:#1e293b;color:#facc15}
 
   <div class="card" id="authCard">
     <div class="top">
-      <h3 style="margin:0;color:#38bdf8" id="authTitle">🔐 መለያ (ስልክ + 4-አሃዝ PIN)</h3>
-      <button class="r" id="logoutBtn" style="display:none;padding:6px 10px;font-size:.82rem">ውጣ</button>
+      <h3 style="margin:0;color:#38bdf8" id="authTitle">📱 ፈጣን መግቢያ (ስልክ ብቻ — PIN አያስፈልግም)</h3>
+      <button class="r" id="logoutBtn" style="display:none;padding:6px 10px;font-size:.82rem">ቀይር / ውጣ</button>
     </div>
     <div id="authForm" class="grid2" style="margin-top:10px">
-      <input id="authName" placeholder="ስምህ (ለምሳሌ ብርሃኑ)">
-      <input id="authPhone" placeholder="ስልክ (09...)" inputmode="tel">
-      <input id="authPin" placeholder="4-አሃዝ PIN (1234)" maxlength="4" inputmode="numeric" type="password">
-      <button class="b" id="authSubmitBtn">ግባ / ተመዝገብ</button>
+      <input id="authPhone" placeholder="ስልክ ቁጥር (09...)" inputmode="tel">
+      <input id="authName" placeholder="ስም (አማራጭ — ከቴሌግራም በራሱ ይወሰዳል)">
+      <button class="b" id="authSubmitBtn" style="grid-column:1/-1">ቀጥል / ግባ</button>
     </div>
     <div id="authBadge" class="muted" style="margin-top:8px"></div>
   </div>
 
-  <div class="card">
-    <h3 style="margin:0;color:#facc15">💳 የቴሌብር ኪስ (Deposit / Withdraw)</h3>
-    <div class="grid2" style="margin-top:10px">
-      <div style="background:#0b1220;padding:10px;border-radius:10px;border:1px solid #1e293b">
-        <div style="font-weight:800;color:#86efac;margin-bottom:6px">➕ Deposit (ክሬዲት ሙላ)</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <input id="depAmt" type="number" min="1" placeholder="መጠን (ብር)" style="width:110px">
-          <input id="depRef" placeholder="Telebirr Tx ID" style="flex:1;min-width:120px">
-          <button class="g" id="depBtn">ላክ</button>
-        </div>
+  <div class="card" id="lobbyCard" style="display:none">
+    <div class="room-bar">
+      <div>
+        <div style="font-weight:800;color:#facc15">🎯 የመደብ / ክፍል ምርጫ</div>
+        <div class="muted" id="lobbyStats">ጠቅላላ መደብ: 0.00 ብር • ደራሽ (80%): 0.00 ብር • ካርዶች: 0</div>
       </div>
-      <div style="background:#0b1220;padding:10px;border-radius:10px;border:1px solid #1e293b">
-        <div style="font-weight:800;color:#fde047;margin-bottom:6px">➖ Withdraw (ወደ ቴሌብር አውጣ)</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <input id="wdAmt" type="number" min="1" placeholder="መጠን (ብር)" style="width:110px">
-          <input id="wdPhone" placeholder="Telebirr ስልክ" style="flex:1;min-width:120px">
-          <button class="y" id="wdBtn">ጠይቅ</button>
-        </div>
+      <div class="row">
+        <button class="stake-btn" type="button" data-stake="10">10 ብር</button>
+        <button class="stake-btn" type="button" data-stake="20">20 ብር</button>
+        <button class="stake-btn" type="button" data-stake="25">25 ብር</button>
+        <button class="stake-btn" type="button" data-stake="50">50 ብር</button>
       </div>
     </div>
-    <div class="tx-list" id="txList"></div>
   </div>
 
   <div class="card">
@@ -153,20 +208,88 @@ const ONES=["","አንድ","ሁለት","ሶስት","አራት","አምስት","�
 const TENS=["","አስር","ሃያ","ሰላሳ","አርባ","ሃምሳ","ስልሳ","ሰባ"];
 const $=id=>document.getElementById(id);
 
+const PAY_ACCOUNTS={Telebirr:"097741816",CBE:"10009754546",Abyssinia:"116567"};
+let selectedPayMethod="CBE";
+let proofDataUrl="";
+
 const roomCode=(new URLSearchParams(location.search).get("room")||"ROOM1").toUpperCase();
-let soundOn=true,autoDaub=true,lastCalledLen=0,lastStatus="",called=[],roomStatus="waiting",betAmount=0,roomPattern="line1",roomRoundId="";
+let soundOn=true,audioUnlocked=false,autoDaub=true,lastCalledLen=0,lastStatus="",called=[],roomStatus="waiting",betAmount=0,selectedStake=0,roomPattern="line1",roomRoundId="";
 let taken=new Set(),myCards=new Set(),cardOwners=new Map(),manualMarks=new Set(),claimSentMap=new Map(),txStatusMap=new Map(),claimStatusMap=new Map();
 let audio=null,boardClearedLocally=false,pendingCardOps=new Set(),lastPopupId=null,autoDetectedKeys=new Set();
 
-let users=JSON.parse(localStorage.getItem("pb_users_v1")||"{}");
-let session=JSON.parse(localStorage.getItem("pb_session_v1")||"null");
-let txs=JSON.parse(localStorage.getItem("pb_txs_v1")||"[]");
+let users=JSON.parse(localStorage.getItem("pb_users_v2")||"{}");
+let session=JSON.parse(localStorage.getItem("pb_session_v2")||"null");
+let txs=JSON.parse(localStorage.getItem("pb_txs_v2")||"[]");
 
 const letter=n=>n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O";
 const code=n=>letter(n)+String(n).padStart(2,"0");
 const amNum=n=>n<=9?ONES[n]:n===10?"አስር":n<=19?"አስራ "+ONES[n-10]:TENS[Math.floor(n/10)]+(n%10?" "+ONES[n%10]:"");
 const amCall=n=>AM[letter(n)]+" "+amNum(n);
 const patLabel=p=>p==="line2"?"2 መስመር":p==="corners"?"4ቱ ማዕዘናት":p==="full"?"ሙሉ ካርድ":"1 መስመር";
+const effectiveStake=()=>selectedStake>0?selectedStake:Number(betAmount||0);
+
+function detectTelegramUser(){
+ try{
+  const tg=window.Telegram&&window.Telegram.WebApp;
+  if(tg&&typeof tg.ready==="function")tg.ready();
+  const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
+  if(u){
+   const fullName=[u.first_name,u.last_name].filter(Boolean).join(" ").trim()||u.username||"TG Player";
+   const key="tg_"+u.id;
+   if(!session){
+    if(!users[key])users[key]={name:fullName,phone:key,tg_id:u.id,balance:0};
+    else users[key].name=fullName;
+    session={phone:key,fromTelegram:true};
+    saveAuth();
+   }
+   return fullName;
+  }
+ }catch(_){}
+ return "";
+}
+
+function unlockAudioOnce(){
+ if(audioUnlocked)return;
+ audioUnlocked=true;
+ const probe=new Audio("./audio/01.mp3");
+ probe.volume=0.01;
+ probe.play().then(()=>{probe.pause();probe.currentTime=0;}).catch(()=>{});
+}
+document.addEventListener("pointerdown",unlockAudioOnce,{once:true});
+
+window.selectPayMethod=(method,acc)=>{
+ selectedPayMethod=method;
+ document.querySelectorAll(".pay-row").forEach(el=>el.classList.toggle("active",el.dataset.method===method));
+ copyText(acc);
+};
+window.copyText=async txt=>{
+ try{await navigator.clipboard.writeText(txt);showNotice(`📋 ${txt} ተቀድቷል።`,"ok");}
+ catch(_){showNotice(txt,"info");}
+};
+
+function openWalletModal(mode="deposit"){
+ const isDep=mode==="deposit";
+ $("walletModalTitle").textContent=isDep?"➕ Deposit (ክሬዲት ሙላ)":"➖ Withdraw (ወደ ቴሌብር አውጣ)";
+ $("depositPanel").style.display=isDep?"block":"none";
+ $("withdrawPanel").style.display=isDep?"none":"block";
+ $("walletModal").classList.add("show");
+}
+$("openDepModalBtn").onclick=()=>openWalletModal("deposit");
+$("openWdModalBtn").onclick=()=>openWalletModal("withdraw");
+$("closeWalletModalBtn").onclick=()=>$("walletModal").classList.remove("show");
+
+$("depProofFile").onchange=e=>{
+ const file=e.target.files&&e.target.files[0];
+ if(!file){proofDataUrl="";$("depProofPreview").textContent="ምንም Screenshot አልተያያዘም።";return;}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  proofDataUrl=String(reader.result||"");
+  $("depProofPreview").textContent=`✅ Screenshot ተያይዟል: ${file.name}`;
+ };
+ reader.readAsDataURL(file);
+};
+
+window.setDepAmt=amt=>{const el=$("depAmt");if(el)el.value=amt;};
 
 function openPlayerPopup(title,body){
  $("playerPopupTitle").textContent=title;
@@ -177,18 +300,40 @@ $("playerPopupCloseBtn").onclick=()=>$("playerPopup").classList.remove("show");
 
 function showNotice(text,kind="info"){const el=$("liveNotice");el.className="notice show "+kind;el.textContent=text;}
 function setMsg(t,ok=true){$("msg").className="muted "+(ok?"ok":"warn");$("msg").textContent=t;showNotice(t,ok?"ok":"warn");}
-function saveAuth(){localStorage.setItem("pb_users_v1",JSON.stringify(users));localStorage.setItem("pb_session_v1",JSON.stringify(session));localStorage.setItem("pb_txs_v1",JSON.stringify(txs));}
+function saveAuth(){localStorage.setItem("pb_users_v2",JSON.stringify(users));localStorage.setItem("pb_session_v2",JSON.stringify(session));localStorage.setItem("pb_txs_v2",JSON.stringify(txs));}
 function currentUser(){return session&&users[session.phone]?users[session.phone]:null;}
-const playerLabel=u=>`${u.name} (${u.phone})`;
+const playerLabel=u=>`${u.name||"Player"} (${u.phone})`;
+
+function renderLobby(){
+ const u=currentUser();
+ $("lobbyCard").style.display=u?"block":"none";
+ const totalCards=myCards.size+taken.size;
+ const stake=effectiveStake();
+ const pool=stake*totalCards;
+ const derash=pool*0.8;
+ $("lobbyStats").textContent=`ጠቅላላ መደብ: ${pool.toFixed(2)} ብር • ደራሽ (80%): ${derash.toFixed(2)} ብር • ካርዶች: ${totalCards}`;
+ document.querySelectorAll(".stake-btn").forEach(btn=>{
+  btn.classList.toggle("active",Number(btn.dataset.stake)===stake);
+ });
+}
+document.querySelectorAll(".stake-btn").forEach(btn=>{
+ btn.onclick=()=>{
+  selectedStake=Number(btn.dataset.stake);
+  renderBoard();renderLobby();
+ };
+});
 
 function renderWinner(ann){
  const el=$("winnerBox");
  if(!ann||!ann.text){el.className="winner-box";el.textContent="";return;}
+ const lastBall=called.length?code(called[called.length-1]):"--";
+ const nextNote=roomStatus==="closed"?"ዙሩ ተጠናቋል • ለቀጣይ ዙር ይጠብቁ።":"ዙሩ በሂደት ላይ ነው።";
+ const fullText=`${ann.text}\nLAST: ${lastBall} • ${nextNote}`;
  el.className="winner-box show";
- el.innerHTML=`<div>${ann.text}</div>`;
+ el.innerHTML=`<div>${fullText.replace(/\n/g,"<br>")}</div>`;
  if(ann.id && ann.id!==lastPopupId){
   lastPopupId=ann.id;
-  openPlayerPopup(ann.title||"📢 የክፍሉ ማሳወቂያ",ann.text);
+  openPlayerPopup(ann.title||"🏆 የአሸናፊ ማሳወቂያ",fullText);
  }
 }
 
@@ -197,37 +342,65 @@ function renderAuth(){
  $("authForm").style.display=u?"none":"grid";
  $("logoutBtn").style.display=u?"inline-block":"none";
  if(u){
-  $("authBadge").innerHTML=`✅ ገብተዋል: <b>${u.name}</b> • ${u.phone}`;
+  $("authBadge").innerHTML=`✅ ገብተዋል: <b>${u.name||"ተጫዋች"}</b> • ${u.phone}`;
   $("balPill").textContent=`💼 ${Number(u.balance||0).toFixed(2)} ብር`;
-  if(!$("wdPhone").value)$("wdPhone").value=u.phone;
+  if(!$("wdPhone").value && !String(u.phone).startsWith("tg_"))$("wdPhone").value=u.phone;
  }else{
-  $("authBadge").textContent="ለካርድ ምርጫ፣ Claim እና ቴሌብር ግብይት በስልክ እና 4-PIN ይግቡ።";
+  $("authBadge").textContent="በስልክ ቁጥር ብቻ ይግቡ (ከቴሌግራም ቦት/ቻናል ከገቡ በራሱ ይወሰዳል)።";
   $("balPill").textContent="💼 0.00 ብር";
  }
  const myTxs=u?txs.filter(x=>x.phone===u.phone).slice(0,8):[];
  $("txList").innerHTML=myTxs.length?myTxs.map(x=>`<div class="tx-item"><span><b>${x.tx_type||x.type}</b> • ${Number(x.amount).toFixed(2)} ብር <span class="muted">${x.ref||""}</span></span><span class="muted">${x.status}</span></div>`).join(""):`<div class="muted">ምንም ግብይት የለም።</div>`;
+ renderLobby();
 }
 
 $("authSubmitBtn").onclick=()=>{
- const name=($("authName").value||"Player").trim(),phone=($("authPhone").value||"").trim(),pin=($("authPin").value||"").trim();
- if(!phone||!/^\d{4}$/.test(pin)){setMsg("ስልክ እና 4-አሃዝ PIN ያስገቡ።",false);return;}
- if(users[phone]){if(users[phone].pin!==pin){setMsg("የተሳሳተ PIN ነው።",false);return;}}
- else{users[phone]={name,phone,pin,balance:0};}
+ unlockAudioOnce();
+ const phone=($("authPhone").value||"").trim();
+ const name=($("authName").value||"").trim()||`Player-${phone.slice(-4)||"00"}`;
+ if(!phone){setMsg("ስልክ ቁጥር ያስገቡ።",false);return;}
+ if(!users[phone])users[phone]={name,phone,balance:0};
+ else users[phone].name=name;
  session={phone};saveAuth();renderAuth();syncState();setMsg("በተሳካ ሁኔታ ገብተዋል።");
 };
 $("logoutBtn").onclick=()=>{session=null;myCards.clear();saveAuth();renderAuth();renderCards();showNotice("ወጥተዋል።","info");};
 
 $("depBtn").onclick=async()=>{
- const u=currentUser();if(!u){setMsg("መጀመሪያ ይግቡ።",false);return;}
- const amt=Number($("depAmt").value||0),ref=($("depRef").value||"").trim();
- if(!(amt>0)||!ref){setMsg("መጠን እና Telebirr Tx ID ያስገቡ።",false);return;}
- const row={phone:u.phone,name:u.name,tx_type:"DEPOSIT",amount:amt,ref,status:"pending"};
+ const u=currentUser();if(!u){setMsg("መጀመሪያ በስልክ ይግቡ።",false);return;}
+ const amt=Number($("depAmt").value||0);
+ const rawRef=($("depRef").value||"").trim();
+ if(!(amt>0)){setMsg("የላኩትን መጠን ያስገቡ።",false);return;}
+ if(!rawRef && !proofDataUrl){setMsg("Tx ID / SMS ጽሁፍ ያስገቡ ወይም Screenshot ያያይዙ።",false);return;}
+ const refSummary=`[${selectedPayMethod}] ${rawRef || "Screenshot attached"}`;
+ const row={
+  phone:u.phone,
+  name:u.name,
+  tx_type:"DEPOSIT",
+  amount:amt,
+  ref:refSummary.slice(0,240),
+  proof_note:proofDataUrl?`IMG:${proofDataUrl.slice(0,180)}`:rawRef.slice(0,500),
+  status:"pending"
+ };
  try{
   const res=await sb("bingo_wallet_tx",{method:"POST",body:JSON.stringify(row)});
-  txs.unshift((Array.isArray(res)&&res[0])?res[0]:{...row,created_at:new Date().toISOString()});saveAuth();renderAuth();
-  $("depAmt").value="";$("depRef").value="";setMsg(`Deposit ${amt.toFixed(2)} ብር ተልኳል፤ ሲጸድቅ ይጨምራል።`);
- }catch(err){setMsg("Deposit መላክ አልተቻለም: "+err.message,false);}
+  txs.unshift((Array.isArray(res)&&res[0])?res[0]:{...row,created_at:new Date().toISOString()});
+  saveAuth();renderAuth();
+  $("depAmt").value="";$("depRef").value="";$("depProofFile").value="";proofDataUrl="";
+  $("depProofPreview").textContent="ምንም Screenshot አልተያያዘም።";
+  setMsg(`Deposit ${amt.toFixed(2)} ብር ተልኳል፤ ሲጸድቅ ይጨምራል።`);
+ }catch(err){
+  const fallbackRow={phone:u.phone,name:u.name,tx_type:"DEPOSIT",amount:amt,ref:refSummary.slice(0,240),status:"pending"};
+  try{
+   const res2=await sb("bingo_wallet_tx",{method:"POST",body:JSON.stringify(fallbackRow)});
+   txs.unshift((Array.isArray(res2)&&res2[0])?res2[0]:{...fallbackRow,created_at:new Date().toISOString()});
+   saveAuth();renderAuth();
+   $("depAmt").value="";$("depRef").value="";$("depProofFile").value="";proofDataUrl="";
+   $("depProofPreview").textContent="ምንም Screenshot አልተያያዘም።";
+   setMsg(`Deposit ${amt.toFixed(2)} ብር ተልኳል፤ ሲጸድቅ ይጨምራል።`);
+  }catch(err2){setMsg("Deposit መላክ አልተቻለም: "+err2.message,false);}
+ }
 };
+
 $("wdBtn").onclick=async()=>{
  const u=currentUser();if(!u){setMsg("መጀመሪያ ይግቡ።",false);return;}
  const amt=Number($("wdAmt").value||0),refPhone=($("wdPhone").value||u.phone).trim();
@@ -278,8 +451,8 @@ async function syncClaimStatus(){
    const prev=claimStatusMap.get(String(c.id));
    if(prev && prev!==c.status && c.status!=="pending"){
     openPlayerPopup(
-     c.status==="approved"?"🏆 Claim ጸድቋል!":"❌ Claim ውድቅ ሆኗል",
-     c.status==="approved"?`ቢንጎ Claim ለካርድ #${c.card_id} ጸድቋል!`:`Claim ለካርድ #${c.card_id} ውድቅ ተደርጓል።`
+     c.status==="approved"?"🏆 Claim ጸድቋል!":"❌ Claim አላሸነፈም",
+     c.status==="approved"?`ቢንጎ Claim ለካርድ #${c.card_id} ጸድቋል!`:`ካርድ #${c.card_id} Claim አላሸነፈም፤ ጨዋታው ይቀጥላል።`
     );
    }
    claimStatusMap.set(String(c.id),c.status);
@@ -287,8 +460,16 @@ async function syncClaimStatus(){
  }catch(_){}
 }
 
-function beep(){try{const C=window.AudioContext||window.webkitAudioContext,ctx=new C(),o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=740;g.gain.value=0.06;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.15);}catch(_){}}
-function playNum(n){if(!soundOn)return;const src=`./audio/${String(n).padStart(2,"0")}.mp3`;if(audio){try{audio.pause();}catch(_){}}audio=new Audio(src);audio.play().catch(()=>beep());}
+function playNum(n){
+ if(!soundOn)return;
+ const key=String(n).padStart(2,"0")+".mp3";
+ const src=`./audio/${key}`;
+ if(audio){try{audio.pause();}catch(_){}}
+ audio=new Audio(src);
+ audio.play().catch(()=>{
+  showNotice(`⚠️ MP3 አልተገኘም (${src}) — ለድምፅ ./audio/01.mp3..75.mp3 ያረጋግጡ።`,"warn");
+ });
+}
 
 function mulberry32(s){let a=s>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function cardGrid(id){
@@ -317,7 +498,6 @@ function getCardWinLines(id){
  if(roomPattern==="full")return full?["ሙሉ ካርድ"]:[];
  return lines.length>=1?lines:[];
 }
-const checkCardWin=id=>getCardWinLines(id).length>0;
 
 function autoDetectBingoPopups(){
  if(!called.length || roomStatus==="closed")return;
@@ -331,7 +511,7 @@ function autoDetectBingoPopups(){
   autoDetectedKeys.add(key);
   openPlayerPopup(
    "⚡ ቢንጎ ተዘግቷል! (Auto-Detected)",
-   `${owner}\nካርድ #${id} በ ${lines.join(", ")} ዘግቷል / ቢንጎ ብሏል!\n(የመጨረሻ ማረጋገጫ በአጫዋች ይጸድቃል)`
+   `${owner}\nካርድ #${id} በ ${lines.join(", ")} ዘግቷል / ቢንጎ ብሏል!\n(ሲስተሙ እያረጋገጠ ነው)`
   );
   break;
  }
@@ -341,7 +521,7 @@ function renderBoard(){
  const shownCalled=boardClearedLocally?[]:called;
  const last=shownCalled[shownCalled.length-1];
  const stText=roomStatus==="closed"?"ቢንጎ ዘግተሃል":roomStatus==="paused"?"ቆሟል (Claim)":roomStatus;
- $("roomInfo").textContent=`ክፍል: ${roomCode} • ሁኔታ: ${stText} • ቅርጽ: ${patLabel(roomPattern)} • መደብ: ${Number(betAmount||0).toFixed(2)} ብር`;
+ $("roomInfo").textContent=`ክፍል: ${roomCode} • ሁኔታ: ${stText} • ቅርጽ: ${patLabel(roomPattern)} • መደብ: ${Number(effectiveStake()||0).toFixed(2)} ብር`;
  $("ballCode").textContent=last?code(last):"--";
  $("ballAm").textContent=last?amCall(last):(roomStatus==="closed"?"ቢንጎ ዘግተሃል":"በመጠባበቅ ላይ...");
  $("countText").textContent=`ተጠርቷል: ${shownCalled.length} / 75`;
@@ -393,7 +573,7 @@ window.removeMyCard=async id=>{
   await sb(`bingo_room_cards?room_code=eq.${encodeURIComponent(roomCode)}&card_id=eq.${id}&player_name=eq.${encodeURIComponent(playerLabel(u))}`,{method:"DELETE"});
   setMsg(`ካርድ #${id} ተወግዷል።`);
  }catch(err){setMsg("ማስወገድ አልተቻለም: "+err.message,false);await syncState();}
- finally{pendingCardOps.delete(id);renderCards();}
+ finally{pendingCardOps.delete(id);renderCards();renderLobby();}
 };
 window.sendClaim=async id=>{
  const u=currentUser();if(!u)return;
@@ -402,7 +582,7 @@ window.sendClaim=async id=>{
  if(!winLines.length){setMsg(`ካርድ #${id} በ${patLabel(roomPattern)} ገና አላሸነፈም!`,false);return;}
  try{
   await sb("bingo_claims",{method:"POST",body:JSON.stringify({room_code:roomCode,card_id:id,player_name:playerLabel(u),status:"pending"})});
-  claimSentMap.set(id,called.length);renderCards();setMsg(`Claim ለካርድ #${id} (${winLines.join(", ")}) ተልኳል።`);
+  claimSentMap.set(id,called.length);renderCards();setMsg(`Claim ለካርድ #${id} (${winLines.join(", ")}) ተልኳል፤ ሲስተሙ በራሱ እያረጋገጠ ነው።`);
  }catch(err){setMsg("Claim መላክ አልተቻለም: "+err.message,false);}
 };
 
@@ -446,20 +626,26 @@ async function syncState(){
  if(called.length>lastCalledLen){playNum(called[called.length-1]);}
  lastCalledLen=called.length;
  autoDetectBingoPopups();
- renderBoard();renderCards();
+ renderBoard();renderCards();renderLobby();
  await syncWallet();await syncClaimStatus();
 }
 
 $("cards400").onclick=async e=>{
- const u=currentUser();if(!u){setMsg("መጀመሪያ ይግቡ።",false);return;}
+ unlockAudioOnce();
+ const u=currentUser();if(!u){setMsg("መጀመሪያ በስልክ ይግቡ።",false);return;}
  if(roomStatus==="closed"){showNotice("ቢንጎ ዘግተሃል","closed");return;}
  const b=e.target.closest(".cbtn");if(!b||b.disabled)return;
  const id=Number(b.dataset.id);
  if(pendingCardOps.has(id))return;
  if(myCards.has(id)){removeMyCard(id);return;}
- if(betAmount>0 && Number(u.balance||0)<betAmount){setMsg(`በቂ ክሬዲት የለም (መደብ: ${betAmount.toFixed(2)} ብር)።`,false);return;}
+ const stake=effectiveStake();
+ if(stake>0 && Number(u.balance||0)<stake){
+  openWalletModal("deposit");
+  openPlayerPopup("💳 ዲፖዚት የለህም",`በቂ ክሬዲት የለም (መደብ: ${stake.toFixed(2)} ብር • ቀሪ: ${Number(u.balance||0).toFixed(2)} ብር)።\nእባክዎ መጀመሪያ Deposit ያድርጉ።`);
+  return;
+ }
  pendingCardOps.add(id);
- myCards.add(id);taken.delete(id);renderCards();
+ myCards.add(id);taken.delete(id);renderCards();renderLobby();
  try{
   await sb("bingo_room_cards",{method:"POST",body:JSON.stringify({room_code:roomCode,card_id:id,player_name:playerLabel(u)})});
   setMsg(`ካርድ #${id} ተይዟል፤ ወደ አጫዋች በቀጥታ ተልኳል።`);
@@ -467,17 +653,18 @@ $("cards400").onclick=async e=>{
   myCards.delete(id);
   setMsg("ካርድ ማስቀመጥ አልተቻለም: "+err.message,false);
   await syncState();
- }finally{pendingCardOps.delete(id);renderCards();}
+ }finally{pendingCardOps.delete(id);renderCards();renderLobby();}
 };
 
 $("autoDaubBtn").onclick=()=>{autoDaub=!autoDaub;$("autoDaubBtn").textContent=autoDaub?"⚡ Auto-Daub: በርቷል":"✋ Auto-Daub: ጠፍቷል (Manual)";renderCards();};
-$("soundBtn").onclick=()=>{soundOn=!soundOn;$("soundBtn").textContent=soundOn?"🔊 ድምፅ: በርቷል":"🔇 ድምፅ: ጠፍቷል";};
+$("soundBtn").onclick=()=>{unlockAudioOnce();soundOn=!soundOn;$("soundBtn").textContent=soundOn?"🔊 ድምፅ: በርቷል":"🔇 ድምፅ: ጠፍቷል";if(soundOn&&called.length)playNum(called[called.length-1]);};
 $("resetBoardBtn").onclick=()=>{boardClearedLocally=true;lastCalledLen=0;manualMarks.clear();claimSentMap.clear();setMsg("የሰሌዳ እይታ ጸድቷል (አዲስ ጥሪ ሲመጣ ይታደሳል)።");renderBoard();renderCards();};
 $("refreshBtn").onclick=syncState;
 $("cardSearch").oninput=renderCards;
 $("clearCardSearchBtn").onclick=()=>{$("cardSearch").value="";renderCards();};
 
-renderAuth();syncState();setInterval(syncState,3000);
+detectTelegramUser();
+renderAuth();syncState();setInterval(syncState,2500);
 </script>
 </body>
 </html>
